@@ -1,0 +1,1439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>The Years That Counted</title>
+<script>
+// Apply saved settings before the first paint. HTML defaults to readable English.
+function applyPreferences() {
+  const root = document.documentElement;
+  try {
+    const language = localStorage.getItem('stories-language');
+    const mode = localStorage.getItem('stories-theme');
+    const scale = Number(localStorage.getItem('stories-scale'));
+    if (['en','hi','te'].includes(language)) root.lang = language;
+    if (['system','light','dark'].includes(mode)) root.dataset.mode = mode;
+    if (scale >= 85 && scale <= 150) root.style.setProperty('--scale', scale / 100);
+  } catch {}
+}
+applyPreferences();
+</script>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: #f9f7f1; --ink:#252823; --muted:#62675f; --line:#d8d7cb;
+  --accent:#3a645c; --panel:#fffef9; --wash:#eeeee6; --selected:#dce8dd;
+  --serif: 'Iowan Old Style','Palatino Linotype', Palatino, Georgia, 'Noto Serif', 'Noto Serif Devanagari', 'Noto Serif Telugu', serif;
+  --sans: system-ui, sans-serif; --scale:1;
+  --gutter:clamp(1.25rem, 5.5vw, 3rem);
+}
+:root[data-mode=light] { color-scheme:light }
+:root[data-mode=dark] { color-scheme:dark }
+@media(prefers-color-scheme:dark) {
+  :root:not([data-mode=light]) {
+    --paper:#191d1d; --ink:#e5e3da; --muted:#acb5b1; --line:#373e3c;
+    --accent:#accfc4; --panel:#212726; --wash:#2d3432; --selected:#3c524c;
+  }
+}
+:root[data-mode=dark] {
+  --paper:#191d1d; --ink:#e5e3da; --muted:#acb5b1; --line:#373e3c;
+  --accent:#accfc4; --panel:#212726; --wash:#2d3432; --selected:#3c524c;
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--serif); -webkit-text-size-adjust:100% }
+html:lang(en) .tr:not([lang=en]), html:lang(hi) .tr:not([lang=hi]), html:lang(te) .tr:not([lang=te]) {display:none}
+html:lang(hi), html:lang(te) { --serif:'Noto Serif Devanagari','Noto Serif Telugu','Kohinoor Devanagari','Kohinoor Telugu',serif }
+a, button, summary { color:inherit; -webkit-tap-highlight-color:transparent; cursor:pointer }
+a { text-decoration:none }
+:focus-visible { outline:2px solid var(--accent); outline-offset:4px }
+.sr { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap }
+main { width:calc(100% - 2 * var(--gutter)); margin-inline:auto }
+h1 { margin:0; font-weight:normal; text-wrap:balance; line-height:1.14 }
+html:lang(en) h1 { letter-spacing:-.04em }
+.library { max-width:46rem; padding:clamp(2.6rem, 9vh, 7rem) 0 5rem }
+.library header { display:flex; align-items:center; justify-content:space-between; gap:1em; padding-bottom:clamp(1.4rem,4vw,2.3rem) }
+.library h1 { font-size:clamp(2.6rem, 7vw, 4rem) }
+ol { list-style:none; margin:0; padding:0; border-top:1px solid var(--line) }
+li { border-bottom:1px solid var(--line) }
+li a { display:flex; align-items:center; gap:clamp(1rem,4vw,2.25rem); padding:clamp(1.35rem,4vw,2rem) 0 }
+.cover { width:clamp(4.75rem, 22vw, 7.5rem); height:auto; flex:none; border-radius:2px 5px 5px 2px; box-shadow:0 1px 2px #15171222,0 6px 14px -6px #11171355 }
+.entry { flex:1; min-width:0 }
+.name { display:block; font-size:clamp(1.4rem, 4.7vw, 2.22rem); line-height:1.2; text-wrap:balance; overflow-wrap:break-word }
+html:lang(en) .name { letter-spacing:-.025em }
+.time { display:block; margin-top:.85em; color:var(--muted); font: .86rem/1.4 var(--sans) }
+li svg { flex:none; color:var(--accent); transition:transform .16s }
+@media(hover:hover) {
+  li a:hover .name, footer a:hover { color:var(--accent) }
+  li a:hover svg { transform:translateX(4px) }
+  summary:hover, button:hover { background:var(--wash) }
+}
+.settings { position:relative; z-index:4; font: .95rem/1.45 var(--sans); flex:none }
+body>.settings {
+  position:fixed; right:max(1rem,env(safe-area-inset-right),calc(50% - 26rem));
+  top:calc(1rem + env(safe-area-inset-top)); transition:opacity .17s, transform .17s;
+}
+body>.settings.away:not([open]):not(:focus-within) { opacity:0; transform:translateY(-130%); pointer-events:none }
+summary {
+  width:46px; height:46px; display:grid; place-items:center; border-radius:50%;
+  list-style:none; background:var(--panel); border:1px solid var(--line);
+}
+summary::-webkit-details-marker { display:none }
+details:not([open]) summary svg:last-child, details[open] summary svg:first-of-type { display:none }
+#panel {
+  position:absolute; top:calc(100% + .55rem); right:0; width:min(21rem,calc(100vw - 2 * var(--gutter)));
+  max-height:calc(100vh - 9rem); max-height:calc(100dvh - 9rem - env(safe-area-inset-top)); overflow:auto; overscroll-behavior:contain;
+  padding:1.2rem; background:var(--panel); border:1px solid var(--line); border-radius:1rem;
+  box-shadow:0 10px 50px -12px #0004;
+}
+#panel a, footer a { display:inline-flex; align-items:center; gap:.5rem; min-height:44px; color:var(--accent); font-weight:500 }
+#panel a { width:100% }
+.home { margin:-.4rem 0 1rem; border-bottom:1px solid var(--line); padding-bottom:.55rem }
+.start { border-top:1px solid var(--line); margin:1rem 0 -.55rem; padding-top:.5rem }
+fieldset { padding:0; margin:0; min-width:0; border:none }
+fieldset+fieldset { margin-top:1.1rem }
+legend { font-size:.85rem; padding:0 0 .45rem; color:var(--muted) }
+.choices { display:grid; grid-template-columns:repeat(3,1fr); background:var(--wash); border-radius:.65rem; padding:3px }
+button { border:0; background:transparent; font:inherit; font-size:.875rem; border-radius:.5rem; min-height:44px; padding:.25rem .12rem }
+[aria-pressed=true] { background:var(--selected); font-weight:600 }
+.resize button:not(:nth-child(2)) { font:1.2rem Georgia,serif }
+button:disabled { opacity:.35 }
+.reader { max-width:41rem; padding:calc(clamp(5.4rem,12vh,8.5rem) + env(safe-area-inset-top)) 0 3.5rem }
+.reader h1 { font-size:clamp(2.35rem,6vw,3.7rem); padding-bottom:clamp(1.5rem,4vw,2rem); border-bottom:1px solid var(--line) }
+.prose { margin-top:clamp(1.6rem,4vw,2.3rem); font-size:calc(clamp(1.16rem,1rem + .46vw,1.32rem) * var(--scale)); line-height:1.68; overflow-wrap:break-word; text-rendering:optimizeLegibility; font-kerning:normal }
+p { margin:0 0 .95em; text-wrap:pretty }
+html:not(:lang(en)) :is(h1,.name) { line-height:1.45 }
+html:not(:lang(en)) .prose { line-height:1.9 }
+.ornament { display:block; margin:2.2em auto; color:var(--accent) }
+footer { margin-top:3rem; padding-top:1.1rem; display:flex; justify-content:space-between; gap:1rem; border-top:1px solid var(--line); font:.94rem/1.5 var(--sans) }
+@media(max-width:360px) { .cover {width:4rem} li a {gap:.82rem} #panel {padding:.9rem} button {font-size:.8125rem} }
+@media(prefers-reduced-motion:reduce) { * { transition:none!important } }
+@media print {
+  html:root { --paper:white; --ink:black; --line:#aaa; --accent:#222; color-scheme:light }
+  .settings, footer {display:none} .reader {width:100%; padding:0} .prose {font-size:12pt}
+  p {widows:3; orphans:3}
+}
+</style>
+<noscript><style>.settings { display:none }</style></noscript>
+</head>
+<body id="top" data-story="the-years-that-counted">
+<details class="settings">
+    <summary aria-controls="panel"><span class="sr"><span lang="en" class="tr">Reading settings</span><span lang="hi" class="tr">पढ़ने के विकल्प</span><span lang="te" class="tr">పఠన ఎంపికలు</span></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.35"/><circle cx="15" cy="17" r="2.35"/></svg><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18L18 6"/></svg></summary>
+    <div id="panel">
+      <a class="home" href="../"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span lang="en" class="tr">Stories</span><span lang="hi" class="tr">कहानियाँ</span><span lang="te" class="tr">కథలు</span></a>
+      <fieldset><legend><span lang="en" class="tr">Language</span><span lang="hi" class="tr">भाषा</span><span lang="te" class="tr">భాష</span></legend><div class="choices">
+        <button lang="en" data-language="en">English</button><button lang="hi" data-language="hi">हिन्दी</button><button lang="te" data-language="te">తెలుగు</button>
+      </div></fieldset>
+      <fieldset><legend><span lang="en" class="tr">Theme</span><span lang="hi" class="tr">थीम</span><span lang="te" class="tr">థీమ్</span></legend><div class="choices">
+        <button data-mode="system"><span lang="en" class="tr">System</span><span lang="hi" class="tr">सिस्टम</span><span lang="te" class="tr">సిస్టమ్</span></button><button data-mode="light"><span lang="en" class="tr">Light</span><span lang="hi" class="tr">हल्की</span><span lang="te" class="tr">లైట్</span></button><button data-mode="dark"><span lang="en" class="tr">Dark</span><span lang="hi" class="tr">गहरी</span><span lang="te" class="tr">డార్క్</span></button>
+      </div></fieldset>
+      <fieldset><legend><span lang="en" class="tr">Text size</span><span lang="hi" class="tr">अक्षर का आकार</span><span lang="te" class="tr">అక్షరాల పరిమాణం</span></legend><div class="choices resize">
+        <button data-step="-1"><span class="sr"><span lang="en" class="tr">Smaller text</span><span lang="hi" class="tr">छोटे अक्षर</span><span lang="te" class="tr">చిన్న అక్షరాలు</span></span><span aria-hidden="true">A−</span></button>
+        <button data-step="0"><span class="sr"><span lang="en" class="tr">Reset text size</span><span lang="hi" class="tr">मूल आकार</span><span lang="te" class="tr">అసలు పరిమాణం</span></span><output>100%</output></button>
+        <button data-step="1"><span class="sr"><span lang="en" class="tr">Larger text</span><span lang="hi" class="tr">बड़े अक्षर</span><span lang="te" class="tr">పెద్ద అక్షరాలు</span></span><span aria-hidden="true">A+</span></button>
+      </div></fieldset>
+      <a href="#top" class="start"><span lang="en" class="tr">Back to top</span><span lang="hi" class="tr">शुरुआत पर जाएँ</span><span lang="te" class="tr">మొదటికి</span> ↑</a>
+    </div>
+  </details>
+<main class="reader">
+  <article>
+    <h1><span lang="en" class="tr">The Years That Counted</span><span lang="hi" class="tr">वे वर्ष जो मायने रखते थे</span><span lang="te" class="tr">ప్రాముఖ్యమైన సంవత్సరాలు</span></h1>
+    <div class="prose"><div class="tr" lang="en"><p>When my father came out of prison, he was eight years younger than I was, and he was considerably annoyed with my mother for having allowed me to get so old.</p>
+<p>Mother pointed out that, after my sixteenth birthday, the matter had been entirely out of her hands.</p>
+<p>“Nevertheless,” said Father, “you might have exercised a little influence.”</p>
+<p>“I did,” said Mother. “Otherwise he'd be thirty-three.”</p>
+<p>I was thirty-two.</p>
+<p>It was an unfortunate beginning to a reunion to which all three of us had been looking forward for practically the whole of my life.</p>
+<p>Father was twenty-four, a handsome young man with a narrow face and an unruly quantity of black hair. I had inherited both, although my hair had begun to retreat slightly at the temples before I had decided to put a stop to matters.</p>
+<p>Mother was fifty-six.</p>
+<p>I think it was her appearance that really disturbed him.</p>
+<p>He had seen her, of course, at regular intervals during his imprisonment. There had been weekly communications and four personal visits a year. He had watched her grow old in installments sufficiently small to be inoffensive.</p>
+<p>Now, for the first time in thirty-two years, he saw her standing beside him in a mirror.</p>
+<p>He turned away rather quickly.</p>
+<p>Mother saw him do it.</p>
+<p>I mention this because, six months later, when I appeared before the World Commission on Penal Reform, one of the Commissioners asked me whether I considered the existing system cruel.</p>
+<p>I had some difficulty deciding which of my parents he meant.</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>It is difficult for us to appreciate the considerable ingenuity of the men who first introduced the Arrest.</p>
+<p>They had, after all, solved two problems that had been universally supposed to be mutually exclusive.</p>
+<p>They had abolished natural death, for all practical purposes, and they had stabilized the population.</p>
+<p>The two accomplishments arose out of the same biochemical circumstance. The mechanism by which the body was induced to maintain itself indefinitely in its existing condition interfered with the production and maturation of the reproductive cells.</p>
+<p>An individual under Arrest was sterile.</p>
+<p>An individual who discontinued the treatment became fertile and resumed aging. Upon renewal of the treatment, both processes ceased again.</p>
+<p>There was, unfortunately, no provision for going backward.</p>
+<p>The original investigators regarded the sterility as a particularly distressing side effect and spent eleven years attempting to eliminate it. By the time they succeeded in obtaining fertile, nonaging mice, the World Government had realized what a splendid thing a side effect could be.</p>
+<p>The mice were permitted to die of old age.</p>
+<p>The Arrest was made available without charge to every human being upon attaining the age of sixteen. Thereafter, one might take it continuously, intermittently, or never.</p>
+<p>The overwhelming majority took it continuously.</p>
+<p>For a time, sixteen was a fashionable age at which to stop. Then the disadvantages of spending eternity with an adolescent complexion became apparent, and the average rose rapidly.</p>
+<p>It had remained at twenty-seven for the last three centuries.</p>
+<p>Women stopped, on the average, somewhat earlier than men. University professors tended toward forty. There had been a curious fashion, some ninety years before my birth, for distinguished-looking white hair, which had left several million people permanently in their sixties.</p>
+<p>They formed a rather bitter minority.</p>
+<p>There were, of course, deaths. People drowned, fell from considerable heights, contracted certain diseases, and occasionally disposed of themselves or one another.</p>
+<p>Each death made room for a birth.</p>
+<p>A couple wishing to have a child registered an application, waited for a vacancy, discontinued the Arrest for the necessary period and resumed it afterward.</p>
+<p>The average waiting period at the time of my conception was eighty-seven years.</p>
+<p>My parents had been unwilling to wait.</p>
+<p>That was their crime.</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>Father had been employed at the Central Registry of Population, where he had discovered that a certain category of accidental deaths was occasionally reported by two separate administrative authorities.</p>
+<p>He had arranged for one such death to be counted twice.</p>
+<p>Mother, who had been employed by the other authority, had assisted him.</p>
+<p>I was the result of the second death.</p>
+<p>The fraud was discovered when I was eleven months old. Both my parents received the customary sentence of thirty-two years, with the customary choice of penalties.</p>
+<p>They could spend thirty-two years in a correctional institution, under Arrest, or thirty-two years at liberty, without it.</p>
+<p>The theory was admirably simple.</p>
+<p>A man possessed two capital assets. He possessed his time and his youth. Society, having been injured by him, was entitled to confiscate a portion of either.</p>
+<p>He was permitted to decide which he could more conveniently spare.</p>
+<p>There was much to be said for the arrangement. The wealthy could not purchase exemption. The poor were at no special disadvantage. There was no permanent criminal class marked by a common physical characteristic, and the prisons were seldom overcrowded.</p>
+<p>A young man sentenced to five years generally elected to age.</p>
+<p>A man of forty-five sentenced to fifty years generally elected to go to prison.</p>
+<p>A man of seventy sentenced to fifty years invariably went to prison.</p>
+<p>There were limits, after all, to the value of liberty.</p>
+<p>My parents, both physically twenty-four at the time of their conviction, decided that one of them would have to remain outside to bring me up.</p>
+<p>They tossed a coin.</p>
+<p>Mother stayed with me.</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>On the third evening after Father's return, we had dinner at my apartment.</p>
+<p>Father had spent the afternoon investigating the current state of his profession and had discovered that the particular branch of statistical administration in which he had been trained had ceased to exist twenty-one years earlier.</p>
+<p>He was in a rather thoughtful mood.</p>
+<p>“Of course,” I said, “you'll have plenty of time to learn something else.”</p>
+<p>He looked at me.</p>
+<p>“Yes,” he said. “There's certainly plenty of that.”</p>
+<p>Mother was arranging the dishes. Father watched her for a moment.</p>
+<p>“Why did you stop at thirty-two, John?”</p>
+<p>“I liked thirty-two.”</p>
+<p>“You liked twenty-eight when you were twenty-eight.”</p>
+<p>“I liked thirty-two better.”</p>
+<p>“How did you know you wouldn't like thirty-six still better?”</p>
+<p>“I didn't.”</p>
+<p>He considered that.</p>
+<p>“It seems a rather important decision to make on insufficient evidence.”</p>
+<p>“It usually is,” said Mother. “You made it at twenty-four.”</p>
+<p>“I had excellent reasons.”</p>
+<p>“You had a particularly good head of hair.”</p>
+<p>Father smiled for the first time that evening.</p>
+<p>Then he said, “Do you remember old Bennington?”</p>
+<p>“Of course.”</p>
+<p>“He came to see me yesterday. He's still twenty-three. He's been twenty-three for two hundred and fourteen years.”</p>
+<p>“Two hundred and nineteen,” said Mother.</p>
+<p>“He's married again.”</p>
+<p>“For the ninth time.”</p>
+<p>“Eleventh.”</p>
+<p>Mother put down a dish.</p>
+<p>“Really? Who's the unfortunate girl?”</p>
+<p>“A woman of a hundred and eighty. She looks nineteen.”</p>
+<p>“Then she'll know what she's doing.”</p>
+<p>Father laughed. It was pleasant to hear them discussing people I didn't know and events that had taken place before my birth. For a few minutes, I could almost imagine what they had been like together.</p>
+<p>Then Father said, quite casually, “Mary, have you thought about what we're going to do?”</p>
+<p>Mother continued eating.</p>
+<p>“I thought we might go to Australia. You always wanted to.”</p>
+<p>“I mean about us.”</p>
+<p>“I know what you mean, George.”</p>
+<p>There was a silence.</p>
+<p>Father said, “It isn't going to be easy.”</p>
+<p>“No.”</p>
+<p>“I feel rather ridiculous saying this.”</p>
+<p>“You needn't. I've had thirty-two years to think about it. You've had three days.”</p>
+<p>He flushed.</p>
+<p>“I've had thirty-two years, too.”</p>
+<p>Mother looked at him then, and there was something in her expression that I had never seen before.</p>
+<p>“Yes,” she said quietly. “I suppose you have.”</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>My profession is mathematical sociology, and at the time of Father's release I was engaged in a government study of the relative severity of the two forms of punishment.</p>
+<p>It was a subject of some personal interest to me.</p>
+<p>There were two principal schools of thought.</p>
+<p>The first maintained that imprisonment was an absurdly inadequate penalty in a society of indefinitely long-lived individuals.</p>
+<p>What were thirty years of confinement to a man who might reasonably expect to live another thirty thousand? He could spend them learning languages, studying mathematics, composing poetry or sleeping, and emerge precisely as young as he had entered.</p>
+<p>The second maintained that compulsory aging was barbarous.</p>
+<p>A woman who entered a sentence at twenty-five and emerged at sixty-five had lost something that all the medical science of civilization could never restore. She might live ten thousand years afterward, but she would live every one of them at sixty-five.</p>
+<p>There was a third and smaller group which maintained that both punishments were barbarous. It was generally agreed that these people were idealists, and they were seldom invited to serve on commissions.</p>
+<p>My own approach was statistical.</p>
+<p>I had obtained the records of 1,826,411 convicted persons and arranged them according to physical age, chronological age, occupation, sex, sentence, marital status and some thirty other variables.</p>
+<p>The results were quite satisfactory.</p>
+<p>Given sufficient information about an individual, I could predict his choice of punishment with an accuracy of 94.6 percent.</p>
+<p>There was, however, one group for which my equations failed almost completely.</p>
+<p>Parents of young children.</p>
+<p>A thirty-year-old woman with a two-year-old child, sentenced to forty years, was nearly seven times as likely to elect compulsory aging as a childless woman of otherwise identical circumstances.</p>
+<p>The corresponding figure for men was slightly lower.</p>
+<p>More interesting still, the effect diminished quite regularly as the age of the youngest child increased.</p>
+<p>At sixteen, it disappeared almost entirely.</p>
+<p>I showed the figures to my superior, Dr. Ormond.</p>
+<p>He was a small, pink-faced man of twenty-two who had been directing government research for three hundred and sixty years.</p>
+<p>“Perfectly obvious,” he said.</p>
+<p>“Is it?”</p>
+<p>“Certainly. Parental affection.”</p>
+<p>“Parental affection ends at sixteen?”</p>
+<p>“Dependence ends at sixteen.”</p>
+<p>“Does it?”</p>
+<p>He looked annoyed.</p>
+<p>“Approximately.”</p>
+<p>I placed a second set of figures before him.</p>
+<p>“These are the choices made by persons who have been convicted a second time, and who have previously served a sentence of imprisonment while their children were young.”</p>
+<p>He examined them. His eyebrows went up.</p>
+<p>“Interesting,” he said.</p>
+<p>“Very. Even when the children are adults, those people will accept considerably more aging to avoid a second imprisonment than the general population will.”</p>
+<p>“An unpleasant prison experience, perhaps.”</p>
+<p>“The effect is absent among former prisoners who had no children.”</p>
+<p>He studied the figures again.</p>
+<p>“What do you suggest?”</p>
+<p>“I'd like to interview a few of them.”</p>
+<p>“By all means.”</p>
+<p>I began with Father.</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>I found him in the public gardens, playing chess with a little girl of about nine.</p>
+<p>She was beating him.</p>
+<p>He resigned, shook hands with her gravely and joined me on a bench.</p>
+<p>“Extraordinary child,” he said. “She saw a mate in six that I completely missed.”</p>
+<p>“Children are rather good at chess these days.”</p>
+<p>“So I understand.”</p>
+<p>He watched her run off.</p>
+<p>“Were you?”</p>
+<p>“At chess? Fairly.”</p>
+<p>“I used to play a good deal. I'd always intended to teach you.”</p>
+<p>“Mother taught me.”</p>
+<p>“Yes,” he said. “I suppose she would have.”</p>
+<p>I explained the purpose of my visit.</p>
+<p>He listened carefully. He had been an excellent statistician, and it was a genuine pleasure to discuss the figures with someone who understood them without explanation.</p>
+<p>Finally, I said, “If you had the choice to make again, which would you take?”</p>
+<p>“Age.”</p>
+<p>I had expected him to hesitate.</p>
+<p>“Thirty-two years of it?”</p>
+<p>“Yes.”</p>
+<p>“You'd be fifty-six.”</p>
+<p>“Your mother is fifty-six.”</p>
+<p>“You wouldn't mind?”</p>
+<p>“Of course I'd mind. What a silly question.”</p>
+<p>He leaned back.</p>
+<p>“John, have you ever been in a correctional institution?”</p>
+<p>“No.”</p>
+<p>“They're quite comfortable. I had a private room, excellent food, unlimited access to the libraries. I learned three languages. I became a tolerably competent historian of the early industrial period. I had friends. I was occasionally bored, but I had been occasionally bored outside, too.”</p>
+<p>“Then what was it?”</p>
+<p>He said, “How old were you when you first learned to walk?”</p>
+<p>“I haven't the faintest idea.”</p>
+<p>“Fourteen months and six days.”</p>
+<p>I looked at him.</p>
+<p>“Your mother told me. She showed me a recording. You took three steps from a chair to the table, fell down, and were so surprised that you sat quite still for nearly a minute.”</p>
+<p>He smiled.</p>
+<p>“I watched that recording several hundred times.”</p>
+<p>He paused.</p>
+<p>“When you were five you had a collection of stones. You had a theory that if you arranged them according to size, they would grow.”</p>
+<p>“I remember that.”</p>
+<p>“Do you? Good. I wasn't sure you would.”</p>
+<p>He was silent for a while.</p>
+<p>“Do you remember a small mechanical elephant I sent you when you were seven?”</p>
+<p>“Certainly. I took it apart.”</p>
+<p>“Did you ever get it together again?”</p>
+<p>“No.”</p>
+<p>“I could have shown you how.”</p>
+<p>There seemed to be nothing useful to say.</p>
+<p>Father said, “You see, I had always rather consoled myself with the thought that, when I got out, there would be plenty of time for the two of us. Thousands of years, possibly. We could travel together. We could work together. We could become the best of friends.”</p>
+<p>“We can.”</p>
+<p>“Yes, we can.”</p>
+<p>He turned to look at me.</p>
+<p>“But you won't ever be seven again, will you?”</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>Mother was less cooperative.</p>
+<p>“I dislike hypothetical questions,” she said.</p>
+<p>“It's a perfectly reasonable one.”</p>
+<p>“It generally is when someone else has to answer it.”</p>
+<p>We were in her apartment. She was examining herself in a small mirror, applying something to the skin beneath her eyes.</p>
+<p>There was a flourishing industry devoted to the temporary concealment of age. Its principal customers were former criminals and people who had made unfortunate decisions in their youth.</p>
+<p>“Would you,” I persisted, “have preferred to go to prison?”</p>
+<p>Mother put down the mirror.</p>
+<p>“Sometimes.”</p>
+<p>“When?”</p>
+<p>“When you were fourteen, almost continuously.”</p>
+<p>“Mother!”</p>
+<p>She laughed.</p>
+<p>“John, do you imagine I enjoyed getting old? When I was thirty-five, people began offering me seats on public transportation. At forty, strangers assumed I had some rather interesting criminal history. At fifty, a young woman asked me whether I remembered the invention of the Arrest.”</p>
+<p>“What did you tell her?”</p>
+<p>“I told her I had invented it.”</p>
+<p>She picked up the mirror again.</p>
+<p>“At forty-eight,” she continued, “I applied for permission to exchange sentences with your father for the remaining eight years.”</p>
+<p>I stared at her.</p>
+<p>“I didn't know that.”</p>
+<p>“Neither did he. The application was refused. The law doesn't permit an exchange after the first year.”</p>
+<p>“Why did you want to?”</p>
+<p>“You were grown. You had your own apartment. You were busy proving something or other with a great many numbers. There didn't seem to be much point in my continuing to get older.”</p>
+<p>She touched her cheek.</p>
+<p>“Eight years would have made quite a difference.”</p>
+<p>“Then, on balance, would you say you made the wrong choice?”</p>
+<p>She looked distinctly surprised.</p>
+<p>“Good heavens, no.”</p>
+<p>“Even knowing everything you know now?”</p>
+<p>“Especially knowing everything I know now.”</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>The Commission met in Geneva in September.</p>
+<p>I presented my figures, explained the mathematical treatment and submitted my recommendations.</p>
+<p>Commissioner Feld, who was physically forty and had the peculiar air of authority that went with deliberate middle age, interrupted me.</p>
+<p>“Dr. Harland, you appear to be suggesting that the duration of a prison sentence should depend upon the age of the prisoner's children.”</p>
+<p>“Among other things.”</p>
+<p>“Wouldn't that constitute discrimination in favor of parents?”</p>
+<p>“It would.”</p>
+<p>“Do you consider that equitable?”</p>
+<p>“I consider the existing discrimination against children inequitable.”</p>
+<p>There was a certain amount of stirring about the table.</p>
+<p>I continued.</p>
+<p>“If a man is imprisoned for twenty years, the conventional assumption is that he loses twenty years and retains the remainder of his life. In a society such as ours, the remainder is very large.”</p>
+<p>“Precisely.”</p>
+<p>“However, during those twenty years, his associates continue to live. Generally, this presents no great difficulty. His friends will be physically unchanged. His wife, if under Arrest, will be physically unchanged. His profession may have altered, but he can acquire another.”</p>
+<p>I paused.</p>
+<p>“His children present a special case. They undergo a series of changes that are both inevitable and irreversible. The sentence deprives him permanently of his relationship with them at every one of those stages.”</p>
+<p>Commissioner Feld said, “There have always been consequences to criminal behavior.”</p>
+<p>“Certainly. I merely wish to point out that we have been measuring the consequences in the wrong units.”</p>
+<p>“What units would you suggest?”</p>
+<p>“Events.”</p>
+<p>He frowned.</p>
+<p>I said, “Suppose I confiscated a year of your life, Commissioner. Would you prefer that I take the coming year or the year in which you first met your wife?”</p>
+<p>He opened his mouth and closed it again.</p>
+<p>“Both,” I said, “contain approximately the same number of seconds.”</p>
+<p>Dr. Ormond, beside me, made a small sound which might have been a cough.</p>
+<p>The Chairman said, “Have you any evidence that the prisoners themselves attach such importance to these considerations?”</p>
+<p>“I have interviewed four hundred and twelve former prisoners. I have also had the opportunity to study, rather closely, a case in which the two penalties were imposed simultaneously upon members of the same household.”</p>
+<p>I described my parents.</p>
+<p>When I had finished, Commissioner Feld said, “And which of your parents do you believe suffered the greater punishment?”</p>
+<p>“I don't know.”</p>
+<p>“Surely, as a mathematical sociologist—”</p>
+<p>“As a mathematical sociologist, I can tell you what they would choose. I cannot tell you how much either has suffered.”</p>
+<p>The Chairman leaned forward.</p>
+<p>“Would they both choose to remain at liberty?”</p>
+<p>“Yes.”</p>
+<p>“Yet obviously only one could have done so.”</p>
+<p>“Yes.”</p>
+<p>“How did they arrive at their original decision?”</p>
+<p>“They tossed a coin.”</p>
+<p>The Chairman smiled.</p>
+<p>“Perhaps, Dr. Harland, your parents were better mathematicians than you are.”</p>
+<p>There was general laughter.</p>
+<p>I joined in it.</p>
+<p>At the time, I thought he might be right.</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>That evening, I went to see Father.</p>
+<p>He had moved back into Mother's apartment. The arrangement was, they had informed me separately and in identical language, an experiment.</p>
+<p>Mother was out.</p>
+<p>Father was attempting to repair a kitchen appliance whose operating principles had been obsolete even before his imprisonment.</p>
+<p>“Father,” I said, “which of you called the toss?”</p>
+<p>He looked up.</p>
+<p>“What toss?”</p>
+<p>“The one that decided who went to prison.”</p>
+<p>“Oh, that.”</p>
+<p>He returned his attention to the appliance.</p>
+<p>“I did.”</p>
+<p>“Heads or tails?”</p>
+<p>“Heads.”</p>
+<p>“And you lost?”</p>
+<p>“No. I won.”</p>
+<p>I sat down.</p>
+<p>“You won?”</p>
+<p>“Yes.”</p>
+<p>“And you chose prison?”</p>
+<p>He sighed.</p>
+<p>“Your mother told you about the coin, did she?”</p>
+<p>“You both did.”</p>
+<p>“Well, we agreed that whoever won would have the right to stay outside with you.”</p>
+<p>“But you just said—”</p>
+<p>“I know what I said.”</p>
+<p>He put down his tools.</p>
+<p>“John, your mother was twenty-four. She was rather beautiful. She was also quite terrified of growing old. I knew that, whatever she said. I thought that if I went to prison, she'd have you, at least.”</p>
+<p>“You gave her your choice?”</p>
+<p>“I didn't tell her I'd won. I had the coin in my hand. I looked at it and said tails.”</p>
+<p>I thought about that.</p>
+<p>“Do you regret it?”</p>
+<p>“Frequently.”</p>
+<p>“Would you do it again?”</p>
+<p>He looked at me with some irritation.</p>
+<p>“I wish you'd stop asking me questions to which you already know the answers.”</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>It was nearly a year later that Mother told me her side of it.</p>
+<p>By then, the Commission had recommended that, wherever practicable, sentences of imprisonment for parents of minor children should be served after the sixteenth birthday of the youngest child.</p>
+<p>It was a modest reform. I was rather proud of it.</p>
+<p>Father and Mother had gone to Australia and returned. Father had acquired a new profession and, rather unexpectedly, a considerable interest in gardening.</p>
+<p>They seemed to be getting along.</p>
+<p>I was helping Mother sort through some old possessions when we came across a small silver coin.</p>
+<p>It was an antique, dating from the period when money had possessed a physical existence.</p>
+<p>“Is that the famous coin?” I asked.</p>
+<p>She examined it.</p>
+<p>“Yes. I'd forgotten I still had it.”</p>
+<p>“Father told me what happened.”</p>
+<p>“Did he?”</p>
+<p>“He told me he won.”</p>
+<p>Mother smiled.</p>
+<p>“Poor George. He was always a very bad liar.”</p>
+<p>“You knew?”</p>
+<p>“Of course.”</p>
+<p>“Then why did you let him go to prison?”</p>
+<p>She turned the coin over between her fingers.</p>
+<p>“Because I wanted to stay with you.”</p>
+<p>It was so simple an answer that it took me a moment to appreciate it.</p>
+<p>“I see.”</p>
+<p>“No, I don't think you do. Your father wanted to stay with you, too. Very badly. He thought he was making a noble sacrifice, and he was. I let him make it.”</p>
+<p>She handed me the coin.</p>
+<p>“I've sometimes wondered whether he would have forgiven me if he'd known.”</p>
+<p>“Known what? That you wanted to be with me?”</p>
+<p>“That I knew he'd won.”</p>
+<p>I slipped the coin into my pocket.</p>
+<p>There was a question I had wanted to ask her for some time.</p>
+<p>“Mother, was it worth it?”</p>
+<p>“The thirty-two years?”</p>
+<p>“All of it. The fraud. The trial. Father going to prison. Your getting older. You could have waited eighty-seven years and had a child quite legally. You'd both have been twenty-four. You'd have had everything.”</p>
+<p>Mother looked at me with an expression of considerable amusement.</p>
+<p>“My dear boy,” she said, “you're supposed to be a scientist.”</p>
+<p>“I am.”</p>
+<p>“Then surely you know enough elementary biology to realize that if your father and I had waited eighty-seven years, we would have had an entirely different child.”</p>
+<p>“Of course, but—”</p>
+<p>“Well,” she said, “we wanted you.”</p>
+<p>It was a thoroughly illogical statement. At the time of their decision, my parents could have had no possible knowledge of me. Any one of several billion potential children would have satisfied their requirements equally well.</p>
+<p>I could have explained that to her.</p>
+<p>I didn't.</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>I am now a hundred and seventy-three years old.</p>
+<p>I am still thirty-two.</p>
+<p>Father is still twenty-four, and Mother is still fifty-six. They celebrated their two hundredth wedding anniversary last month. Father has taken to wearing spectacles of plain glass, which he feels lend him a certain dignity.</p>
+<p>He has also allowed his hair to go gray by artificial means.</p>
+<p>Mother thinks it makes him look ridiculous.</p>
+<p>My wife and I have finally received permission to have a child. Our application was filed a hundred and nine years ago, and I confess that, on several occasions during the interval, we came very close to withdrawing it.</p>
+<p>There were so many other things to do.</p>
+<p>Yesterday, we discontinued the Arrest.</p>
+<p>This morning, while shaving, I found myself examining my face with rather more attention than usual. In a year's time there will be small changes. In two years, perhaps, some noticeable ones.</p>
+<p>I find the prospect unexpectedly disturbing.</p>
+<p>I called Father.</p>
+<p>He listened to my concerns with an expression of immense satisfaction.</p>
+<p>“Tell me something,” I said finally. “At what age do you think I ought to resume the treatment?”</p>
+<p>“Oh, immediately,” he said. “As soon as the doctors allow it.”</p>
+<p>“You don't think I ought to grow a little older with the child?”</p>
+<p>“Certainly not. There's no particular advantage in it.”</p>
+<p>“But Mother did.”</p>
+<p>“Your mother,” said Father, “had very little choice.”</p>
+<p>He considered the matter.</p>
+<p>“However, there's one thing I would advise you to do.”</p>
+<p>“What's that?”</p>
+<p>“Take a leave of absence from your work.”</p>
+<p>“For how long?”</p>
+<p>“Sixteen years.”</p>
+<p>I laughed.</p>
+<p>“Father, do you have any idea what sixteen years would do to my career?”</p>
+<p>He looked at me for a moment.</p>
+<p>Then he said, “John, you have all the time in the world to be a mathematical sociologist.”</p>
+<p>He smiled.</p>
+<p>“You have precisely sixteen years to be the father of a little girl.”</p>
+<p>“We don't know that it'll be a girl.”</p>
+<p>“No,” said Father. “I suppose you don't.”</p>
+<p>He seemed suddenly very interested in something outside the range of the communicator.</p>
+<p>“John?”</p>
+<p>“Yes?”</p>
+<p>“Whoever it is, would you mind terribly if I taught it chess?”</p></div>
+<div class="tr" lang="hi"><p>जब मेरे पिता जेल से बाहर आए, तब वे मुझसे आठ साल छोटे थे। उन्हें मेरी माँ पर इस बात का खासा गुस्सा था कि उन्होंने मुझे इतना बूढ़ा कैसे होने दिया।</p>
+<p>माँ ने बताया कि मेरे सोलहवें जन्मदिन के बाद यह फैसला पूरी तरह मेरे हाथ में था।</p>
+<p>“फिर भी,” पिताजी बोले, “तुम थोड़ा-बहुत असर तो डाल सकती थीं।”</p>
+<p>“डाला था,” माँ ने कहा। “वरना आज यह तैंतीस का होता।”</p>
+<p>मैं बत्तीस साल का था।</p>
+<p>उस पुनर्मिलन की शुरुआत कुछ दुर्भाग्यपूर्ण रही, जिसका हम तीनों ने लगभग मेरी पूरी ज़िंदगी इंतज़ार किया था।</p>
+<p>पिताजी चौबीस साल के थे। वे एक आकर्षक युवक थे, जिनका चेहरा पतला था और जिनके काले बाल खूब बिखरे रहते थे। ये दोनों खूबियाँ मुझे भी विरासत में मिली थीं, हालाँकि जब मैंने अपनी उम्र रोकने का फैसला किया, तब कनपटियों पर मेरे बाल कुछ पीछे हटने लगे थे।</p>
+<p>माँ छप्पन साल की थीं।</p>
+<p>मुझे लगता है कि पिताजी को सबसे ज्यादा परेशानी माँ के रूप-रंग से हुई थी।</p>
+<p>जेल में रहते हुए उन्होंने माँ को नियमित रूप से देखा था। हर हफ्ते दूरसंचार के ज़रिए उनकी बातचीत होती थी और साल में चार बार वे आमने-सामने मिलते थे। उन्होंने माँ को धीरे-धीरे बूढ़ा होते देखा था। छोटे-छोटे बदलाव इतने सहज थे कि खटकते नहीं थे।</p>
+<p>लेकिन अब बत्तीस साल में पहली बार उन्होंने माँ को आईने में अपने बगल में खड़ा देखा।</p>
+<p>उन्होंने बड़ी जल्दी नज़र फेर ली।</p>
+<p>माँ ने यह देख लिया।</p>
+<p>मैं इसका ज़िक्र इसलिए कर रहा हूँ क्योंकि छह महीने बाद, जब मैं दंड व्यवस्था सुधार के विश्व आयोग के सामने उपस्थित हुआ, तो एक आयुक्त ने मुझसे पूछा कि क्या मुझे मौजूदा व्यवस्था क्रूर लगती है।</p>
+<p>मुझे यह तय करने में कुछ कठिनाई हुई कि वे मेरे माता-पिता में से किसकी सज़ा के बारे में पूछ रहे थे।</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>आज हमारे लिए यह समझना कठिन है कि पहली बार आयु-स्थगन शुरू करने वालों ने कितनी सूझबूझ दिखाई थी।</p>
+<p>आखिर उन्होंने दो ऐसी समस्याएँ हल कर दी थीं जिन्हें हमेशा एक-दूसरे के विपरीत समझा जाता था।</p>
+<p>व्यावहारिक रूप से उन्होंने प्राकृतिक मृत्यु को समाप्त कर दिया था और साथ ही जनसंख्या को स्थिर कर दिया था।</p>
+<p>दोनों उपलब्धियाँ एक ही जैव-रासायनिक प्रक्रिया से संभव हुई थीं। जिस प्रक्रिया से शरीर अनिश्चित काल तक अपनी वर्तमान अवस्था में बना रहता था, वही प्रजनन कोशिकाओं के निर्माण और परिपक्व होने में बाधा डालती थी।</p>
+<p>आयु-स्थगन लेने वाला व्यक्ति प्रजनन नहीं कर सकता था।</p>
+<p>उपचार बंद करने पर उसकी प्रजनन क्षमता लौट आती और वह फिर बूढ़ा होने लगता। उपचार दोबारा शुरू करने पर दोनों प्रक्रियाएँ फिर रुक जातीं।</p>
+<p>दुर्भाग्य से उम्र को पीछे ले जाने का कोई उपाय नहीं था।</p>
+<p>शुरुआती शोधकर्ताओं ने बाँझपन को बेहद दुखद दुष्प्रभाव माना और उसे दूर करने की कोशिश में ग्यारह साल लगा दिए। जब तक वे ऐसे चूहे पैदा करने में सफल हुए जो बूढ़े हुए बिना प्रजनन कर सकते थे, तब तक विश्व सरकार समझ चुकी थी कि इस दुष्प्रभाव में कितनी उपयोगिता थी।</p>
+<p>चूहों को अपनी स्वाभाविक उम्र पूरी करके मरने दिया गया।</p>
+<p>हर मनुष्य को सोलह वर्ष की उम्र होते ही आयु-स्थगन का उपचार मुफ्त उपलब्ध कराया जाता था। उसके बाद वह इसे लगातार ले सकता था, बीच-बीच में बंद कर सकता था या कभी न लेने का निर्णय कर सकता था।</p>
+<p>अधिकांश लोग इसे लगातार लेते थे।</p>
+<p>कुछ समय तक सोलह वर्ष की उम्र में शरीर को स्थिर कर लेना फैशन था। फिर लोगों को एहसास हुआ कि हमेशा किशोर चेहरे के साथ रहने की अपनी कुछ असुविधाएँ हैं। इसके बाद औसत उम्र तेजी से बढ़ी।</p>
+<p>पिछली तीन सदियों से यह औसत सत्ताईस वर्ष पर स्थिर था।</p>
+<p>आमतौर पर महिलाएँ पुरुषों की तुलना में कुछ कम उम्र में उपचार शुरू करती थीं। विश्वविद्यालयों के प्राध्यापक प्रायः चालीस वर्ष की उम्र चुनते थे। मेरे जन्म से करीब नब्बे साल पहले सफेद बालों को गरिमामय मानने का एक विचित्र फैशन चला था। इससे कई मिलियन लोग साठ से अधिक की उम्र में स्थिर हो गए थे।</p>
+<p>वे काफी असंतुष्ट लोगों का एक छोटा-सा समुदाय बन गए थे।</p>
+<p>बेशक, मृत्यु अब भी होती थी। लोग डूब जाते थे, ऊँचाई से गिर पड़ते थे, कुछ बीमारियों से मरते थे और कभी-कभी एक-दूसरे की या अपनी ही जान ले लेते थे।</p>
+<p>हर मृत्यु एक नए जन्म के लिए जगह बनाती थी।</p>
+<p>जब किसी दंपती को बच्चा चाहिए होता, तो वे आवेदन दर्ज कराते, किसी की मृत्यु से जगह खाली होने का इंतज़ार करते, आवश्यक अवधि के लिए आयु-स्थगन बंद करते और फिर उपचार शुरू कर देते।</p>
+<p>जिस समय मेरा गर्भाधान हुआ, तब प्रतीक्षा की औसत अवधि सत्तासी साल थी।</p>
+<p>मेरे माता-पिता इतना इंतज़ार करने को तैयार नहीं थे।</p>
+<p>यही उनका अपराध था।</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>पिताजी केंद्रीय जनसंख्या पंजीकरण कार्यालय में काम करते थे। वहाँ उन्होंने पाया कि कुछ प्रकार की दुर्घटनाओं में हुई मौतों की सूचना कभी-कभी दो अलग-अलग प्रशासनिक विभागों को दी जाती थी।</p>
+<p>उन्होंने ऐसी ही एक मृत्यु को दो बार दर्ज करवा दिया।</p>
+<p>माँ दूसरे विभाग में काम करती थीं। उन्होंने इसमें उनकी मदद की।</p>
+<p>दूसरी बार दर्ज की गई उस मृत्यु का परिणाम मैं था।</p>
+<p>धोखाधड़ी का पता तब चला जब मैं ग्यारह महीने का था। मेरे माता-पिता, दोनों को प्रचलित नियमों के अनुसार बत्तीस साल की सज़ा सुनाई गई। उनके पास सज़ा चुनने का विकल्प था।</p>
+<p>वे बत्तीस साल किसी सुधार गृह में आयु-स्थगन लेते हुए बिता सकते थे। या फिर वे बत्तीस साल जेल के बाहर रह सकते थे, उस दौरान उपचार लिए बिना स्वाभाविक रूप से बूढ़े होते हुए।</p>
+<p>इस व्यवस्था का सिद्धांत बड़ी सरलता पर आधारित था।</p>
+<p>मनुष्य के पास दो मूल्यवान संपत्तियाँ थीं। उसके पास अपना समय था और अपनी युवावस्था थी। समाज को उससे नुकसान पहुँचा था, इसलिए समाज को इनमें से किसी एक का कुछ हिस्सा ले लेने का अधिकार था।</p>
+<p>उसे चुनने की स्वतंत्रता थी कि वह किसे अधिक आसानी से छोड़ सकता है।</p>
+<p>इस व्यवस्था के पक्ष में काफी कुछ कहा जा सकता था। अमीर अपनी दौलत से सज़ा नहीं खरीद सकते थे। गरीबों को कोई विशेष आर्थिक नुकसान नहीं उठाना पड़ता था। अपराधियों का ऐसा स्थायी वर्ग नहीं बनता था जिसे किसी समान शारीरिक विशेषता से पहचाना जा सके। जेलों में भी बहुत भीड़ नहीं होती थी।</p>
+<p>कोई युवक पाँच साल की सज़ा पाता, तो सामान्यतः वह बूढ़ा होना चुनता।</p>
+<p>पैंतालीस साल का व्यक्ति पचास साल की सज़ा पाता, तो वह प्रायः जेल जाना पसंद करता।</p>
+<p>सत्तर साल का व्यक्ति पचास साल की सज़ा मिलने पर हमेशा जेल जाता था।</p>
+<p>आखिर स्वतंत्रता के मूल्य की भी कुछ सीमाएँ थीं।</p>
+<p>मेरे माता-पिता की शारीरिक उम्र उस समय चौबीस वर्ष थी। उन्होंने तय किया कि उन दोनों में से किसी एक को मेरे पालन-पोषण के लिए बाहर रहना होगा।</p>
+<p>उन्होंने सिक्का उछालकर फैसला किया।</p>
+<p>माँ मेरे साथ रहीं।</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>पिताजी की रिहाई के बाद तीसरी शाम हमने मेरे अपार्टमेंट में साथ खाना खाया।</p>
+<p>पिताजी ने दोपहर का समय अपने पेशे की वर्तमान स्थिति का पता लगाने में बिताया था। उन्हें मालूम हुआ कि सांख्यिकीय प्रशासन की जिस विशेष शाखा में उन्हें प्रशिक्षण मिला था, वह इक्कीस साल पहले ही समाप्त हो चुकी थी।</p>
+<p>वे कुछ सोच में पड़े हुए थे।</p>
+<p>“बेशक,” मैंने कहा, “कुछ और सीखने के लिए तुम्हारे पास बहुत समय होगा।”</p>
+<p>उन्होंने मेरी ओर देखा।</p>
+<p>“हाँ,” वे बोले। “उसकी तो कोई कमी नहीं है।”</p>
+<p>माँ खाने की चीज़ें सजा रही थीं। पिताजी कुछ देर उन्हें देखते रहे।</p>
+<p>“जॉन, तुमने बत्तीस साल की उम्र में ही उपचार शुरू करने का फैसला क्यों किया?”</p>
+<p>“मुझे बत्तीस की उम्र पसंद थी।”</p>
+<p>“अट्ठाईस की उम्र भी तुम्हें पसंद थी, जब तुम अट्ठाईस के थे।”</p>
+<p>“बत्तीस की ज्यादा पसंद आई।”</p>
+<p>“तुम्हें कैसे पता कि छत्तीस की उम्र उससे भी ज्यादा पसंद नहीं आती?”</p>
+<p>“मुझे नहीं पता था।”</p>
+<p>उन्होंने कुछ देर विचार किया।</p>
+<p>“बड़ी महत्वपूर्ण बात लगती है। और फैसला इतनी कम जानकारी के आधार पर करना पड़ता है।”</p>
+<p>“अक्सर ऐसा ही होता है,” माँ बोलीं। “तुमने चौबीस साल की उम्र में फैसला कर लिया था।”</p>
+<p>“उसके मेरे पास अच्छे कारण थे।”</p>
+<p>“तुम्हारे बाल खासे अच्छे थे।”</p>
+<p>उस शाम पिताजी पहली बार मुस्कराए।</p>
+<p>फिर बोले, “पुराने बेनिंगटन को याद करती हो?”</p>
+<p>“बेशक।”</p>
+<p>“कल मुझसे मिलने आया था। अब भी तेईस का दिखता है। दो सौ चौदह साल से तेईस का ही है।”</p>
+<p>“दो सौ उन्नीस,” माँ ने कहा।</p>
+<p>“उसने फिर शादी कर ली है।”</p>
+<p>“नौवीं बार?”</p>
+<p>“ग्यारहवीं।”</p>
+<p>माँ ने खाने की एक थाली नीचे रख दी।</p>
+<p>“अच्छा? अब कौन है वह बेचारी लड़की?”</p>
+<p>“एक सौ अस्सी साल की महिला है। उन्नीस की दिखती है।”</p>
+<p>“तब तो उसे अच्छी तरह पता होगा कि वह क्या कर रही है।”</p>
+<p>पिताजी हँस पड़े। उन्हें ऐसे लोगों और घटनाओं की चर्चा करते सुनना अच्छा लग रहा था जिनके बारे में मैं कुछ नहीं जानता था और जो मेरे जन्म से पहले की थीं। कुछ मिनटों के लिए मैं कल्पना कर सका कि वे दोनों कभी साथ रहते हुए कैसे रहे होंगे।</p>
+<p>फिर पिताजी ने सहज ढंग से पूछा, “मैरी, तुमने कुछ सोचा है कि अब हम क्या करेंगे?”</p>
+<p>माँ खाना खाती रहीं।</p>
+<p>“मैं सोच रही थी कि हम ऑस्ट्रेलिया चलें। तुम हमेशा वहाँ जाना चाहते थे।”</p>
+<p>“मैं हम दोनों के रिश्ते की बात कर रहा हूँ।”</p>
+<p>“मुझे पता है, जॉर्ज।”</p>
+<p>कुछ देर सन्नाटा रहा।</p>
+<p>पिताजी बोले, “आसान नहीं होगा।”</p>
+<p>“नहीं।”</p>
+<p>“यह कहते हुए मुझे कुछ हास्यास्पद लग रहा है।”</p>
+<p>“ज़रूरत नहीं है। मुझे इस बारे में सोचने के लिए बत्तीस साल मिले हैं। तुम्हें तीन दिन मिले हैं।”</p>
+<p>उनका चेहरा लाल हो गया।</p>
+<p>“मेरे पास भी बत्तीस साल थे।”</p>
+<p>माँ ने उनकी ओर देखा। उनके चेहरे पर एक ऐसा भाव था जो मैंने पहले कभी नहीं देखा था।</p>
+<p>“हाँ,” उन्होंने धीरे से कहा। “मुझे लगता है, तुम्हारे पास भी थे।”</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>मेरा पेशा गणितीय समाजशास्त्र था। पिताजी की रिहाई के समय मैं सरकारी अध्ययन में दोनों प्रकार की सज़ाओं की तुलनात्मक कठोरता पर काम कर रहा था।</p>
+<p>इस विषय में मेरी कुछ निजी दिलचस्पी भी थी।</p>
+<p>विचार के दो प्रमुख मत थे।</p>
+<p>पहले का मानना था कि अनिश्चित काल तक जी सकने वाले लोगों के समाज में कैद एक हास्यास्पद रूप से हल्की सज़ा थी।</p>
+<p>जिस व्यक्ति के अगले तीस हजार साल जीने की उचित संभावना हो, उसके लिए तीस साल की कैद का क्या महत्व था? वह भाषाएँ सीख सकता था, गणित का अध्ययन कर सकता था, कविताएँ लिख सकता था या सो सकता था। बाहर निकलते समय वह उतना ही जवान होता जितना भीतर जाते समय था।</p>
+<p>दूसरे मत के अनुसार किसी को जबरन बूढ़ा करना बर्बरता थी।</p>
+<p>जिस महिला को पच्चीस साल की उम्र में सज़ा मिली और जो चालीस साल बाद सड़सठ की हो गई, उसने कुछ ऐसा खो दिया था जिसे सभ्यता का समूचा चिकित्सा विज्ञान भी वापस नहीं दे सकता था। संभव था कि वह दस हजार साल और जीती। मगर उन सभी वर्षों में उसकी शारीरिक उम्र सड़सठ ही रहती।</p>
+<p>एक तीसरा, छोटा समूह भी था, जिसका मानना था कि दोनों प्रकार की सज़ाएँ बर्बर थीं। आम सहमति थी कि ये लोग आदर्शवादी हैं। उन्हें आयोगों में सेवा करने के लिए बहुत कम बुलाया जाता था।</p>
+<p>मेरा अपना तरीका सांख्यिकीय था।</p>
+<p>मैंने 18,26,411 दोषी व्यक्तियों के अभिलेख जुटाए थे और उन्हें शारीरिक उम्र, कालानुक्रमिक आयु, पेशे, लिंग, सज़ा की अवधि, वैवाहिक स्थिति और लगभग तीस अन्य चरों के अनुसार व्यवस्थित किया था।</p>
+<p>परिणाम काफी संतोषजनक थे।</p>
+<p>किसी व्यक्ति के बारे में पर्याप्त जानकारी होने पर मैं 94.6 प्रतिशत मामलों में बता सकता था कि वह कौन-सी सज़ा चुनेगा।</p>
+<p>हालाँकि एक समूह ऐसा था जिसके बारे में मेरे समीकरण लगभग पूरी तरह विफल हो जाते थे।</p>
+<p>छोटे बच्चों के माता-पिता।</p>
+<p>चालीस साल की सज़ा पाने वाली तीस वर्ष की महिला, जिसके पास दो साल का बच्चा था, अन्य सभी दृष्टियों से समान परिस्थिति वाली संतानहीन महिला की तुलना में करीब सात गुना अधिक संभावना से बूढ़ा होना चुनती थी।</p>
+<p>पुरुषों में यह अनुपात कुछ कम था।</p>
+<p>एक और दिलचस्प बात सामने आई। सबसे छोटे बच्चे की उम्र बढ़ने के साथ यह प्रभाव नियमित रूप से घटता जाता था।</p>
+<p>सोलह वर्ष की उम्र पर यह लगभग पूरी तरह समाप्त हो जाता था।</p>
+<p>मैंने ये आँकड़े अपने वरिष्ठ अधिकारी डॉ. ऑरमंड को दिखाए।</p>
+<p>वे गुलाबी चेहरे वाले छोटे कद के व्यक्ति थे। उनकी शारीरिक उम्र बाईस वर्ष थी और वे तीन सौ साठ साल से सरकारी अनुसंधान का निर्देशन कर रहे थे।</p>
+<p>“बिल्कुल स्पष्ट है,” उन्होंने कहा।</p>
+<p>“अच्छा?”</p>
+<p>“बेशक। माता-पिता का स्नेह।”</p>
+<p>“क्या माता-पिता का स्नेह सोलह वर्ष की उम्र में समाप्त हो जाता है?”</p>
+<p>“निर्भरता समाप्त हो जाती है।”</p>
+<p>“क्या सचमुच?”</p>
+<p>वे कुछ खिन्न दिखे।</p>
+<p>“लगभग।”</p>
+<p>मैंने उनके सामने आँकड़ों का दूसरा समूह रखा।</p>
+<p>“ये उन लोगों के फैसले हैं जिन्हें दूसरी बार अपराध का दोषी ठहराया गया और जो पहले भी जेल की सज़ा काट चुके थे, उस समय जब उनके बच्चे छोटे थे।”</p>
+<p>उन्होंने आँकड़ों को ध्यान से देखा। उनकी भौंहें ऊपर उठ गईं।</p>
+<p>“दिलचस्प है।”</p>
+<p>“बहुत। बच्चे बड़े हो जाने के बाद भी ये लोग दूसरी बार जेल जाने से बचने के लिए सामान्य लोगों की तुलना में कहीं अधिक वर्षों तक बूढ़ा होने को तैयार रहते हैं।”</p>
+<p>“शायद जेल का अनुभव बुरा रहा हो।”</p>
+<p>“जिन पूर्व कैदियों की कोई संतान नहीं थी, उनमें यह प्रभाव दिखाई नहीं देता।”</p>
+<p>उन्होंने फिर आँकड़ों का अध्ययन किया।</p>
+<p>“तुम क्या सुझाते हो?”</p>
+<p>“मैं उनमें से कुछ लोगों का साक्षात्कार लेना चाहता हूँ।”</p>
+<p>“ज़रूर।”</p>
+<p>मैंने शुरुआत पिताजी से की।</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>वे मुझे सार्वजनिक उद्यान में मिले। वे करीब नौ साल की एक छोटी लड़की के साथ शतरंज खेल रहे थे।</p>
+<p>वह उन्हें हरा रही थी।</p>
+<p>पिताजी ने हार स्वीकार की, गंभीरता से उससे हाथ मिलाया और मेरे साथ एक बेंच पर आ बैठे।</p>
+<p>“असाधारण बच्ची है,” उन्होंने कहा। “उसने छह चालों में मात देने का रास्ता देख लिया, जो मैं बिल्कुल नहीं देख पाया।”</p>
+<p>“आजकल बच्चे शतरंज में काफी अच्छे होते हैं।”</p>
+<p>“ऐसा ही लगता है।”</p>
+<p>उन्होंने बच्ची को दौड़कर जाते देखा।</p>
+<p>“तुम भी थे?”</p>
+<p>“शतरंज में? ठीक-ठाक।”</p>
+<p>“मैं पहले काफी खेला करता था। हमेशा सोचा था कि तुम्हें सिखाऊँगा।”</p>
+<p>“माँ ने सिखाया था।”</p>
+<p>“हाँ,” उन्होंने कहा। “मुझे लगता है, उसने सिखाया ही होगा।”</p>
+<p>मैंने अपनी यात्रा का उद्देश्य समझाया।</p>
+<p>उन्होंने ध्यान से सुना। वे एक अच्छे सांख्यिकीविद् रह चुके थे और किसी ऐसे व्यक्ति के साथ इन आँकड़ों पर चर्चा करना सुखद था जो बिना अतिरिक्त स्पष्टीकरण के सब समझ रहा था।</p>
+<p>आखिर मैंने पूछा, “अगर तुम्हें दोबारा चुनने का मौका मिले, तो क्या चुनोगे?”</p>
+<p>“बूढ़ा होना।”</p>
+<p>मुझे लगा था कि वे कुछ देर सोचेंगे।</p>
+<p>“पूरे बत्तीस साल?”</p>
+<p>“हाँ।”</p>
+<p>“तुम छप्पन के हो जाते।”</p>
+<p>“तुम्हारी माँ छप्पन की है।”</p>
+<p>“तुम्हें बुरा नहीं लगता?”</p>
+<p>“बेशक लगता। कैसा बेवकूफी भरा सवाल है।”</p>
+<p>वे पीछे की ओर टिक गए।</p>
+<p>“जॉन, क्या तुम कभी किसी सुधार गृह के अंदर गए हो?”</p>
+<p>“नहीं।”</p>
+<p>“वहाँ काफी आराम है। मुझे अपना कमरा मिला था, खाना बढ़िया था और पुस्तकालय इस्तेमाल करने की पूरी स्वतंत्रता थी। मैंने तीन भाषाएँ सीखीं। औद्योगिक युग के शुरुआती इतिहास का भी काफी अच्छा ज्ञान हासिल कर लिया। मेरे दोस्त थे। कभी-कभी ऊब जाता था। बाहर भी तो कभी-कभी ऊबता ही था।”</p>
+<p>“तो फिर बात क्या थी?”</p>
+<p>उन्होंने पूछा, “तुमने पहली बार चलना कब सीखा था?”</p>
+<p>“मुझे तो ज़रा भी याद नहीं।”</p>
+<p>“चौदह महीने और छह दिन की उम्र में।”</p>
+<p>मैंने उनकी ओर देखा।</p>
+<p>“तुम्हारी माँ ने बताया था। उसने मुझे उसकी रिकॉर्डिंग दिखाई थी। तुम कुर्सी से मेज़ तक तीन कदम चले, फिर गिर पड़े। तुम्हें इतना आश्चर्य हुआ कि तुम लगभग एक मिनट तक वहीं चुपचाप बैठे रहे।”</p>
+<p>वे मुस्कराए।</p>
+<p>“मैंने वह रिकॉर्डिंग सैकड़ों बार देखी।”</p>
+<p>वे कुछ क्षण रुके।</p>
+<p>“जब तुम पाँच साल के थे, तब तुमने पत्थरों का एक संग्रह बनाया था। तुम्हारा सिद्धांत था कि अगर उन्हें आकार के क्रम में लगाया जाए, तो वे बढ़ने लगेंगे।”</p>
+<p>“मुझे याद है।”</p>
+<p>“सच? अच्छा है। मुझे यकीन नहीं था कि तुम्हें याद होगा।”</p>
+<p>वे कुछ देर चुप रहे।</p>
+<p>“क्या तुम्हें वह छोटा यांत्रिक हाथी याद है जो मैंने तुम्हें भेजा था? तब तुम सात साल के थे।”</p>
+<p>“बिल्कुल। मैंने उसे खोल दिया था।”</p>
+<p>“क्या उसे फिर जोड़ पाए थे?”</p>
+<p>“नहीं।”</p>
+<p>“मैं तुम्हें बता सकता था कि उसे कैसे जोड़ना है।”</p>
+<p>मुझे समझ नहीं आया कि क्या कहूँ।</p>
+<p>पिताजी बोले, “तुम्हें पता है, मैं अक्सर यह सोचकर खुद को तसल्ली देता था कि जब बाहर आऊँगा, तब हमारे पास साथ बिताने के लिए बहुत समय होगा। शायद हजारों साल। हम साथ घूम सकते थे। साथ काम कर सकते थे। हम बहुत अच्छे दोस्त बन सकते थे।”</p>
+<p>“हम अब भी बन सकते हैं।”</p>
+<p>“हाँ, बन सकते हैं।”</p>
+<p>उन्होंने मेरी ओर देखा।</p>
+<p>“लेकिन तुम फिर कभी सात साल के तो नहीं होगे, है न?”</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>माँ से बात करना कुछ कठिन था।</p>
+<p>“मुझे काल्पनिक सवाल पसंद नहीं हैं,” उन्होंने कहा।</p>
+<p>“यह तो बिल्कुल उचित सवाल है।”</p>
+<p>“जब उसका जवाब किसी और को देना हो, तब वह अक्सर उचित ही लगता है।”</p>
+<p>हम उनके अपार्टमेंट में थे। वे एक छोटे आईने में खुद को देख रही थीं और आँखों के नीचे कुछ लगा रही थीं।</p>
+<p>उम्र के निशान अस्थायी रूप से छिपाने का एक बड़ा उद्योग विकसित हो चुका था। उसके मुख्य ग्राहक अपनी सज़ा पूरी कर चुके अपराधी और युवावस्था में दुर्भाग्यपूर्ण फैसले कर चुके लोग थे।</p>
+<p>“क्या तुम,” मैंने ज़ोर देकर पूछा, “जेल जाना ज्यादा पसंद करतीं?”</p>
+<p>माँ ने आईना नीचे रख दिया।</p>
+<p>“कभी-कभी।”</p>
+<p>“कब?”</p>
+<p>“जब तुम चौदह साल के थे, तब लगभग हर समय।”</p>
+<p>“माँ!”</p>
+<p>वे हँस पड़ीं।</p>
+<p>“जॉन, क्या तुम्हें लगता है कि मुझे बूढ़ा होना अच्छा लगता था? जब मैं पैंतीस की हुई, तो लोग सार्वजनिक परिवहन में मुझे अपनी सीट देने लगे। चालीस की उम्र में अनजान लोग समझने लगे कि मेरे अपराध का इतिहास जरूर बड़ा दिलचस्प होगा। पचास की उम्र में एक युवती ने मुझसे पूछा कि क्या मुझे आयु-स्थगन की खोज का समय याद है।”</p>
+<p>“तुमने क्या कहा?”</p>
+<p>“मैंने कहा कि उसकी खोज मैंने ही की थी।”</p>
+<p>उन्होंने फिर आईना उठा लिया।</p>
+<p>“अड़तालीस साल की उम्र में,” वे बोलीं, “मैंने तुम्हारे पिताजी के साथ बाकी आठ साल की सज़ा बदलने की अनुमति माँगी थी।”</p>
+<p>मैं उन्हें देखता रह गया।</p>
+<p>“मुझे यह नहीं पता था।”</p>
+<p>“उसे भी नहीं पता था। आवेदन नामंजूर हो गया। कानून पहले साल के बाद सज़ा बदलने की अनुमति नहीं देता।”</p>
+<p>“तुम ऐसा क्यों चाहती थीं?”</p>
+<p>“तुम बड़े हो चुके थे। तुम्हारा अपना अपार्टमेंट था। तुम बहुत सारे अंकों की मदद से कुछ साबित करने में व्यस्त थे। मेरे बूढ़ा होते रहने का कोई खास कारण नहीं बचा था।”</p>
+<p>उन्होंने अपने गाल को छुआ।</p>
+<p>“आठ साल से काफी फर्क पड़ता।”</p>
+<p>“तो कुल मिलाकर क्या तुम्हें लगता है कि तुमने गलत फैसला किया था?”</p>
+<p>वे साफ तौर पर चकित दिखीं।</p>
+<p>“अरे, बिल्कुल नहीं।”</p>
+<p>“अब भी यही कहोगी, जबकि तुम्हें सब कुछ पता है?”</p>
+<p>“खासकर अब, जब मुझे सब कुछ पता है।”</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>सितंबर में आयोग की बैठक जिनेवा में हुई।</p>
+<p>मैंने अपने आँकड़े प्रस्तुत किए, गणितीय विश्लेषण समझाया और अपनी सिफारिशें रखीं।</p>
+<p>आयुक्त फेल्ड ने बीच में टोका। उनकी शारीरिक उम्र चालीस वर्ष थी और जानबूझकर उस उम्र में स्थिर होने वालों जैसी एक विशेष गरिमा उनके व्यक्तित्व में थी।</p>
+<p>“डॉ. हारलैंड, आपका सुझाव है कि कैदी की सज़ा की अवधि उसके बच्चों की उम्र पर निर्भर होनी चाहिए।”</p>
+<p>“अन्य बातों के साथ इस पर भी।”</p>
+<p>“क्या इससे माता-पिता के पक्ष में भेदभाव नहीं होगा?”</p>
+<p>“होगा।”</p>
+<p>“क्या आप इसे न्यायसंगत मानते हैं?”</p>
+<p>“मुझे लगता है कि मौजूदा व्यवस्था में बच्चों के साथ होने वाला भेदभाव अन्यायपूर्ण है।”</p>
+<p>मेज के चारों ओर कुछ हलचल हुई।</p>
+<p>मैंने आगे कहा, “अगर किसी व्यक्ति को बीस साल के लिए जेल भेजा जाता है, तो सामान्य धारणा यह होती है कि उसने अपने जीवन के बीस साल खोए हैं और बाकी जीवन उसके पास है। हमारे समाज में बाकी जीवन की अवधि बहुत बड़ी हो सकती है।”</p>
+<p>“बिल्कुल।”</p>
+<p>“लेकिन उन बीस वर्षों में उसके परिचित भी जीते रहते हैं। आम तौर पर इससे कोई बड़ी कठिनाई नहीं होती। उसके दोस्त शारीरिक रूप से वैसे ही होंगे। अगर उसकी पत्नी आयु-स्थगन ले रही है, तो वह भी वैसी ही दिखेगी। उसका पेशा बदल सकता है, लेकिन वह कोई दूसरा पेशा सीख सकता है।”</p>
+<p>मैं कुछ क्षण रुका।</p>
+<p>“उसके बच्चे एक विशेष स्थिति में हैं। वे ऐसे परिवर्तनों से गुजरते हैं जो अनिवार्य हैं और जिन्हें उलटा नहीं जा सकता। सज़ा उस व्यक्ति को अपने बच्चे के जीवन की हर अवस्था में उसके साथ रहने के अवसर से हमेशा के लिए वंचित कर देती है।”</p>
+<p>आयुक्त फेल्ड ने कहा, “अपराध करने के परिणाम हमेशा से रहे हैं।”</p>
+<p>“निश्चय ही। मैं केवल यह कहना चाहता हूँ कि हम उन परिणामों को गलत इकाइयों में मापते रहे हैं।”</p>
+<p>“आप कौन-सी इकाइयाँ सुझाएँगे?”</p>
+<p>“घटनाएँ।”</p>
+<p>उन्होंने भौंहें सिकोड़ लीं।</p>
+<p>मैंने कहा, “मान लीजिए, आयुक्त महोदय, कि मैं आपके जीवन का एक वर्ष छीन लूँ। आप मुझे आने वाला वर्ष देना पसंद करेंगे या वह वर्ष जिसमें आप पहली बार अपनी पत्नी से मिले थे?”</p>
+<p>उन्होंने मुँह खोला और फिर बंद कर लिया।</p>
+<p>“दोनों में,” मैंने कहा, “लगभग बराबर सेकंड हैं।”</p>
+<p>मेरे बगल में बैठे डॉ. ऑरमंड ने हल्की-सी आवाज़ की। शायद उन्हें खाँसी आई थी।</p>
+<p>अध्यक्ष ने पूछा, “क्या आपके पास इस बात का कोई प्रमाण है कि कैदी स्वयं इन बातों को इतना महत्व देते हैं?”</p>
+<p>“मैंने चार सौ बारह पूर्व कैदियों का साक्षात्कार लिया है। मुझे एक ऐसे मामले का भी बहुत करीब से अध्ययन करने का अवसर मिला है जिसमें एक ही परिवार के दो सदस्यों पर दोनों प्रकार की सज़ाएँ एक साथ लागू हुई थीं।”</p>
+<p>मैंने अपने माता-पिता का विवरण दिया।</p>
+<p>मेरी बात समाप्त होने पर आयुक्त फेल्ड ने पूछा, “और आपके विचार में आपके माता-पिता में से किसे ज्यादा कष्ट हुआ?”</p>
+<p>“मुझे नहीं मालूम।”</p>
+<p>“लेकिन गणितीय समाजशास्त्री होने के नाते आप तो…”</p>
+<p>“गणितीय समाजशास्त्री होने के नाते मैं बता सकता हूँ कि वे क्या चुनेंगे। मैं यह नहीं बता सकता कि दोनों ने कितना कष्ट सहा है।”</p>
+<p>अध्यक्ष आगे झुके।</p>
+<p>“क्या दोनों ही जेल के बाहर रहना पसंद करते?”</p>
+<p>“हाँ।”</p>
+<p>“फिर भी जाहिर है कि केवल एक ही ऐसा कर सकता था।”</p>
+<p>“हाँ।”</p>
+<p>“उन्होंने मूल फैसला कैसे किया था?”</p>
+<p>“उन्होंने सिक्का उछाला था।”</p>
+<p>अध्यक्ष मुस्कराए।</p>
+<p>“शायद डॉ. हारलैंड, आपके माता-पिता गणित में आपसे बेहतर निकले।”</p>
+<p>सब लोग हँस पड़े।</p>
+<p>मैं भी उनके साथ हँसा।</p>
+<p>उस समय मुझे लगा था कि शायद वे सही कह रहे हैं।</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>उस शाम मैं पिताजी से मिलने गया।</p>
+<p>वे माँ के अपार्टमेंट में वापस रहने लगे थे। दोनों ने अलग-अलग मुझसे कहा था कि यह एक प्रयोग है। संयोग से दोनों ने बिल्कुल एक ही शब्द इस्तेमाल किया था।</p>
+<p>माँ बाहर गई हुई थीं।</p>
+<p>पिताजी रसोई का एक उपकरण ठीक करने की कोशिश कर रहे थे। उसके काम करने के सिद्धांत उनकी जेल जाने से पहले ही पुराने पड़ चुके थे।</p>
+<p>“पिताजी, सिक्का उछालते समय आवाज़ किसने लगाई थी?”</p>
+<p>उन्होंने सिर उठाया।</p>
+<p>“कौन-सा सिक्का?”</p>
+<p>“जिससे तय हुआ था कि जेल कौन जाएगा।”</p>
+<p>“ओह, वह।”</p>
+<p>वे फिर उपकरण की ओर मुड़े।</p>
+<p>“मैंने लगाई थी।”</p>
+<p>“चित या पट?”</p>
+<p>“चित।”</p>
+<p>“और तुम हार गए थे?”</p>
+<p>“नहीं। मैं जीता था।”</p>
+<p>मैं बैठ गया।</p>
+<p>“तुम जीते थे?”</p>
+<p>“हाँ।”</p>
+<p>“और तुमने जेल जाना चुना?”</p>
+<p>उन्होंने आह भरी।</p>
+<p>“तुम्हारी माँ ने तुम्हें बताया था कि क्या हुआ था?”</p>
+<p>“आप दोनों ने बताया था।”</p>
+<p>“देखो, हमने तय किया था कि जीतने वाले को तुम्हारे साथ बाहर रहने का अधिकार होगा।”</p>
+<p>“लेकिन अभी तो तुमने कहा…”</p>
+<p>“मुझे पता है मैंने क्या कहा।”</p>
+<p>उन्होंने औज़ार नीचे रख दिए।</p>
+<p>“जॉन, तुम्हारी माँ चौबीस साल की थी। वह काफी सुंदर थी। उसे बूढ़ा होने का बहुत डर भी लगता था। वह कुछ भी कहे, मुझे यह मालूम था। मैंने सोचा कि अगर मैं जेल चला जाऊँ, तो कम से कम उसे तुम मिल जाओगे।”</p>
+<p>“तुमने अपना विकल्प उसे दे दिया?”</p>
+<p>“मैंने उसे नहीं बताया कि मैं जीता था। सिक्का मेरे हाथ में था। मैंने उसे देखा और कहा कि पट आया है।”</p>
+<p>मैं कुछ देर इस बारे में सोचता रहा।</p>
+<p>“क्या तुम्हें पछतावा होता है?”</p>
+<p>“अक्सर।”</p>
+<p>उन्होंने फिर अपना औज़ार उठा लिया।</p>
+<p>“अगर दोबारा मौका मिले तो क्या फिर यही करोगे?”</p>
+<p>उन्होंने कुछ चिढ़कर मेरी ओर देखा।</p>
+<p>“मेरा खयाल है, तुम्हें मुझसे वे सवाल पूछना बंद कर देना चाहिए जिनके जवाब तुम्हें पहले से मालूम हैं।”</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>लगभग एक साल बाद माँ ने मुझे अपनी ओर की बात बताई।</p>
+<p>तब तक आयोग यह सिफारिश कर चुका था कि जहाँ भी व्यावहारिक रूप से संभव हो, नाबालिग बच्चों के माता-पिता की जेल की सज़ा सबसे छोटे बच्चे के सोलह वर्ष का हो जाने के बाद शुरू की जाए।</p>
+<p>यह एक छोटा-सा सुधार था। मुझे उस पर कुछ गर्व था।</p>
+<p>माँ और पिताजी ऑस्ट्रेलिया जाकर लौट आए थे। पिताजी ने एक नया पेशा अपना लिया था और, कुछ अप्रत्याशित रूप से, बागवानी में उनकी गहरी रुचि पैदा हो गई थी।</p>
+<p>दोनों के बीच सब ठीक चलता दिखाई दे रहा था।</p>
+<p>एक दिन मैं माँ की कुछ पुरानी चीज़ें छाँटने में उनकी मदद कर रहा था। तभी हमें चाँदी का एक छोटा सिक्का मिला।</p>
+<p>वह एक पुरानी वस्तु थी, उस दौर की जब पैसे का भौतिक रूप हुआ करता था।</p>
+<p>“क्या यही वह मशहूर सिक्का है?” मैंने पूछा।</p>
+<p>उन्होंने उसे देखा।</p>
+<p>“हाँ। मैं तो भूल ही गई थी कि अब भी मेरे पास है।”</p>
+<p>“पिताजी ने मुझे बताया था कि क्या हुआ था।”</p>
+<p>“अच्छा?”</p>
+<p>“उन्होंने कहा कि वे जीते थे।”</p>
+<p>माँ मुस्कराईं।</p>
+<p>“बेचारा जॉर्ज। वह हमेशा बहुत खराब झूठ बोलता था।”</p>
+<p>“तुम्हें पता था?”</p>
+<p>“बेशक।”</p>
+<p>“तो तुमने उसे जेल क्यों जाने दिया?”</p>
+<p>उन्होंने सिक्का अपनी उँगलियों के बीच पलटा।</p>
+<p>“क्योंकि मैं तुम्हारे साथ रहना चाहती थी।”</p>
+<p>जवाब इतना सरल था कि उसका अर्थ पूरी तरह समझने में मुझे कुछ क्षण लगे।</p>
+<p>“समझ गया।”</p>
+<p>“नहीं, मुझे नहीं लगता कि तुम समझे हो। तुम्हारे पिताजी भी तुम्हारे साथ रहना चाहते थे। बहुत ज्यादा चाहते थे। उन्हें लगा कि वे एक बड़ा त्याग कर रहे हैं, और सचमुच उन्होंने त्याग किया था। मैंने उन्हें वह त्याग करने दिया।”</p>
+<p>उन्होंने सिक्का मुझे थमा दिया।</p>
+<p>“मैं कभी-कभी सोचती हूँ कि अगर उन्हें पता चल जाता, तो क्या वे मुझे माफ कर पाते।”</p>
+<p>“किस बात का पता? कि तुम मेरे साथ रहना चाहती थीं?”</p>
+<p>“कि मुझे पता था कि वे जीते थे।”</p>
+<p>मैंने सिक्का अपनी जेब में रख लिया।</p>
+<p>एक सवाल था जो मैं कुछ समय से पूछना चाहता था।</p>
+<p>“माँ, क्या यह सब इसके लायक था?”</p>
+<p>“बत्तीस साल की सज़ा?”</p>
+<p>“सब कुछ। धोखाधड़ी। मुकदमा। पिताजी का जेल जाना। तुम्हारा बूढ़ा होना। तुम सत्तासी साल इंतज़ार करके कानूनी तरीके से बच्चा पैदा कर सकती थीं। तब तुम दोनों चौबीस के ही होते। तुम्हारे पास सब कुछ होता।”</p>
+<p>माँ ने काफी मनोरंजन भरी नज़र से मुझे देखा।</p>
+<p>“मेरे प्यारे बेटे,” उन्होंने कहा, “तुम्हें तो वैज्ञानिक माना जाता है।”</p>
+<p>“हाँ, हूँ।”</p>
+<p>“तो तुम्हें जीवविज्ञान की इतनी बुनियादी बात तो मालूम होगी कि अगर तुम्हारे पिताजी और मैं सत्तासी साल इंतज़ार करते, तो हमारा बच्चा कोई और होता।”</p>
+<p>“बेशक, लेकिन…”</p>
+<p>“तो बस,” उन्होंने कहा। “हमें तुम चाहिए थे।”</p>
+<p>यह बात पूरी तरह अतार्किक थी। जब मेरे माता-पिता ने वह फैसला किया था, तब उनके पास मेरे बारे में कुछ भी जानने का कोई उपाय नहीं था। कई अरब संभावित बच्चों में से कोई भी उनकी संतान पाने की इच्छा को उतनी ही अच्छी तरह पूरा कर सकता था।</p>
+<p>मैं उन्हें यह समझा सकता था।</p>
+<p>मैंने नहीं समझाया।</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>अब मेरी उम्र एक सौ तिहत्तर साल है।</p>
+<p>मेरी शारीरिक उम्र अब भी बत्तीस वर्ष है।</p>
+<p>पिताजी अब भी चौबीस के हैं और माँ छप्पन की। पिछले महीने उन्होंने अपनी शादी की दो सौवीं सालगिरह मनाई। पिताजी ने साधारण काँच का चश्मा पहनना शुरू कर दिया है। उनका खयाल है कि इससे उन्हें कुछ गरिमा मिलती है।</p>
+<p>उन्होंने कृत्रिम तरीके से अपने बाल भी सफेद कर लिए हैं।</p>
+<p>माँ को लगता है कि वे बेहद हास्यास्पद दिखते हैं।</p>
+<p>आखिरकार मेरी पत्नी और मुझे बच्चा पैदा करने की अनुमति मिल गई है। हमने आवेदन एक सौ नौ साल पहले किया था। मुझे स्वीकार करना चाहिए कि इस बीच कई बार हमने आवेदन वापस लेने पर गंभीरता से विचार किया था।</p>
+<p>करने के लिए और भी बहुत कुछ था।</p>
+<p>कल हमने आयु-स्थगन बंद कर दिया।</p>
+<p>आज सुबह दाढ़ी बनाते समय मैंने अपने चेहरे को सामान्य से कुछ अधिक ध्यान से देखा। एक साल में छोटे-छोटे बदलाव आने लगेंगे। शायद दो साल में कुछ स्पष्ट बदलाव भी दिखाई देने लगें।</p>
+<p>इस संभावना से मैं अपनी उम्मीद से कहीं अधिक विचलित हूँ।</p>
+<p>मैंने पिताजी को फोन किया।</p>
+<p>उन्होंने मेरी चिंताएँ बड़े संतोषपूर्ण भाव से सुनीं।</p>
+<p>“मुझे एक बात बताओ,” आखिर मैंने कहा। “तुम्हारे हिसाब से मुझे किस उम्र में फिर उपचार शुरू कर देना चाहिए?”</p>
+<p>“ओह, तुरंत। जैसे ही डॉक्टर अनुमति दें।”</p>
+<p>“तुम्हें नहीं लगता कि मुझे बच्चे के साथ थोड़ा बड़ा होना चाहिए?”</p>
+<p>“बिल्कुल नहीं। उससे कोई खास फायदा नहीं होगा।”</p>
+<p>“लेकिन माँ तो मेरे साथ बड़ी हुई थीं।”</p>
+<p>“तुम्हारी माँ के पास,” पिताजी बोले, “बहुत कम विकल्प थे।”</p>
+<p>उन्होंने कुछ देर विचार किया।</p>
+<p>“फिर भी एक बात है जिसकी मैं तुम्हें सलाह दूँगा।”</p>
+<p>“क्या?”</p>
+<p>“अपने काम से छुट्टी ले लो।”</p>
+<p>“कितने समय के लिए?”</p>
+<p>“सोलह साल के लिए।”</p>
+<p>मैं हँस पड़ा।</p>
+<p>“पिताजी, क्या तुम्हें अंदाज़ा है कि सोलह साल की छुट्टी से मेरे करियर का क्या होगा?”</p>
+<p>उन्होंने कुछ देर मेरी ओर देखा।</p>
+<p>फिर बोले, “जॉन, गणितीय समाजशास्त्री बने रहने के लिए तुम्हारे पास दुनिया भर का समय है।”</p>
+<p>वे मुस्कराए।</p>
+<p>“एक छोटी बच्ची का पिता बनने के लिए तुम्हारे पास ठीक सोलह साल हैं।”</p>
+<p>“हमें अभी यह भी नहीं पता कि लड़की होगी।”</p>
+<p>“नहीं,” पिताजी बोले। “शायद हमें नहीं पता।”</p>
+<p>अचानक वे संचार यंत्र की दृश्य-सीमा से बाहर किसी चीज़ में बहुत दिलचस्पी लेने लगे।</p>
+<p>“जॉन?”</p>
+<p>“हाँ?”</p>
+<p>“जो भी हो, तुम्हें बहुत एतराज़ तो नहीं होगा अगर मैं उसे शतरंज सिखाऊँ?”</p></div>
+<div class="tr" lang="te"><p>మా నాన్న జైలు నుంచి బయటకు వచ్చేసరికి ఆయన నాకంటే ఎనిమిదేళ్లు చిన్నవాడు. నన్ను అంతగా వయసు మళ్లనిచ్చినందుకు ఆయనకు అమ్మ మీద చాలా కోపం వచ్చింది.</p>
+<p>నా పదహారో పుట్టినరోజు తర్వాత ఆ నిర్ణయం పూర్తిగా నా చేతుల్లోనే ఉందని అమ్మ చెప్పింది.</p>
+<p>“అయినా సరే,” అన్నాడు నాన్న, “కాస్త ప్రభావం చూపించగలిగేదానివి కదా.”</p>
+<p>“చూపించాను,” అంది అమ్మ. “లేకపోతే వీడికి ఇప్పుడు ముప్పై మూడేళ్లు వచ్చేవి.”</p>
+<p>నాకు ముప్పై రెండేళ్లు.</p>
+<p>దాదాపు నా జీవితమంతా మేము ముగ్గురం ఎదురుచూసిన ఆ కలయికకు ఇది కొంత దురదృష్టకరమైన ఆరంభం.</p>
+<p>నాన్నకు ఇరవై నాలుగేళ్లు. సన్నని ముఖం, చిందరవందరగా ఉండే దట్టమైన నల్లటి జుట్టుతో ఆయన అందమైన యువకుడు. ఆ రెండూ నాకు వారసత్వంగా వచ్చాయి. అయితే నా వయసును ఆపాలని నిర్ణయించుకునే సమయానికే కణతల దగ్గర జుట్టు కాస్త వెనక్కి వెళ్లడం మొదలైంది.</p>
+<p>అమ్మకు యాభై ఆరేళ్లు.</p>
+<p>అమ్మ రూపమే నాన్నను ఎక్కువగా కలవరపెట్టిందనుకుంటాను.</p>
+<p>జైల్లో ఉన్నప్పుడు ఆయన ఆమెను క్రమం తప్పకుండా చూసేవాడు. ప్రతి వారం మాట్లాడుకునేవారు. ఏడాదికి నాలుగుసార్లు నేరుగా కలుసుకునేవారు. అమ్మ వయసు చిన్నచిన్న మార్పులతో పెరగడం చూశాడు. ఆ మార్పులు అంత స్వల్పంగా ఉండటంతో అంతగా ఇబ్బంది కలిగించలేదు.</p>
+<p>ఇప్పుడు మాత్రం ముప్పై రెండేళ్ల తర్వాత మొదటిసారి అద్దంలో తన పక్కన నిలబడ్డ అమ్మను చూశాడు.</p>
+<p>వెంటనే చూపు తిప్పుకున్నాడు.</p>
+<p>అమ్మ అది గమనించింది.</p>
+<p>ఈ సంగతి ఎందుకు చెబుతున్నానంటే, ఆరు నెలల తర్వాత శిక్షా సంస్కరణల ప్రపంచ కమిషన్ ముందు నేను హాజరైనప్పుడు, ప్రస్తుత వ్యవస్థ క్రూరమైనదని నాకు అనిపిస్తుందా అని ఒక కమిషనర్ అడిగాడు.</p>
+<p>నా తల్లిదండ్రుల్లో ఎవరి శిక్ష గురించి ఆయన అడుగుతున్నాడో తేల్చుకోవడం నాకు కాస్త కష్టమైంది.</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>వయసు పెరగకుండా చేసే చికిత్సను మొదట ప్రవేశపెట్టినవారు ఎంత తెలివిగా ఆలోచించారో ఇప్పుడు మనకు అర్థం చేసుకోవడం కష్టం.</p>
+<p>ఎప్పుడూ పరస్పర విరుద్ధమైనవిగా భావించిన రెండు సమస్యలను వారు పరిష్కరించారు.</p>
+<p>ఆచరణలో సహజ మరణాన్ని తొలగించారు, జనాభాను స్థిరంగా ఉంచారు.</p>
+<p>ఈ రెండు విజయాలకూ ఒకే జీవరసాయన ప్రక్రియ కారణం. శరీరాన్ని నిరవధికంగా అప్పటి స్థితిలోనే ఉంచే ప్రక్రియ, ప్రత్యుత్పత్తి కణాల ఏర్పాటుకూ పరిపక్వతకూ ఆటంకం కలిగించేది.</p>
+<p>ఈ చికిత్స తీసుకునేవారికి సంతానోత్పత్తి సామర్థ్యం ఉండేది కాదు.</p>
+<p>చికిత్స ఆపగానే ఆ సామర్థ్యం తిరిగి వచ్చేది, వయసు పెరగడం మొదలయ్యేది. మళ్లీ చికిత్స ప్రారంభిస్తే రెండు ప్రక్రియలూ ఆగిపోయేవి.</p>
+<p>దురదృష్టవశాత్తూ వయసును వెనక్కి తీసుకెళ్లే మార్గం లేదు.</p>
+<p>తొలి పరిశోధకులు వంధ్యత్వాన్ని ఎంతో బాధాకరమైన దుష్ప్రభావంగా భావించి, దాన్ని తొలగించడానికి పదకొండేళ్లు కష్టపడ్డారు. వయసు పెరగకుండా సంతానోత్పత్తి చేయగల ఎలుకలను వారు సృష్టించేసరికి, ఆ దుష్ప్రభావం ఎంత ఉపయోగకరమో ప్రపంచ ప్రభుత్వం గ్రహించింది.</p>
+<p>ఎలుకలను సహజ వృద్ధాప్యంతో చనిపోనిచ్చారు.</p>
+<p>పదహారేళ్లు నిండగానే ప్రతి మనిషికీ ఈ చికిత్స ఉచితంగా అందేది. ఆ తర్వాత నిరంతరం తీసుకోవచ్చు, మధ్యమధ్యలో ఆపవచ్చు, అసలు తీసుకోకపోవచ్చు.</p>
+<p>అధిక శాతం మంది నిరంతరం తీసుకునేవారు.</p>
+<p>కొంతకాలం పదహారేళ్ల వయసులోనే శరీరాన్ని నిలిపేయడం ఫ్యాషన్‌గా ఉండేది. శాశ్వతంగా యుక్తవయసు ముఖంతో ఉండటంలో కొన్ని ఇబ్బందులున్నాయని తెలిసేసరికి సగటు వయసు వేగంగా పెరిగింది.</p>
+<p>గత మూడు శతాబ్దాలుగా అది ఇరవై ఏడేళ్ల దగ్గరే నిలిచింది.</p>
+<p>సాధారణంగా పురుషులకంటే మహిళలు కొంచెం ముందుగానే చికిత్స మొదలుపెట్టేవారు. విశ్వవిద్యాలయ ఆచార్యులు చాలాసార్లు నలభై ఏళ్ల వయసును ఎంచుకునేవారు. నా పుట్టుకకు దాదాపు తొంభై ఏళ్ల ముందు తెల్లజుట్టు హుందాగా ఉంటుందనే వింత ఫ్యాషన్ వచ్చింది. దాంతో లక్షల మంది అరవై దాటిన వయసులోనే నిలిచిపోయారు.</p>
+<p>వారంతా ఎంతో అసంతృప్తిగా ఉన్న చిన్న వర్గంగా మారారు.</p>
+<p>మరణాలు మాత్రం జరుగుతూనే ఉండేవి. కొందరు నీటిలో మునిగిపోయేవారు, ఎత్తు నుంచి పడిపోయేవారు, కొన్ని వ్యాధులతో చనిపోయేవారు. అప్పుడప్పుడు ఒకరినొకరు చంపుకునేవారు, తమ ప్రాణాలు తామే తీసుకునేవారు.</p>
+<p>ప్రతి మరణమూ ఒక కొత్త పుట్టుకకు చోటు కల్పించేది.</p>
+<p>పిల్లలు కావాలనుకున్న దంపతులు దరఖాస్తు చేసుకుని, ఎవరైనా చనిపోయి జనాభాలో చోటు ఖాళీ అయ్యేవరకు వేచి ఉండేవారు. అవసరమైన కాలం చికిత్స ఆపి, ఆ తర్వాత మళ్లీ మొదలుపెట్టేవారు.</p>
+<p>అమ్మ నన్ను గర్భం ధరించిన సమయంలో సగటు నిరీక్షణ కాలం ఎనభై ఏడేళ్లు.</p>
+<p>మా అమ్మానాన్నలు అంతకాలం వేచి ఉండటానికి సిద్ధపడలేదు.</p>
+<p>వారు చేసిన నేరం అదే.</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>నాన్న కేంద్ర జనాభా నమోదు కార్యాలయంలో పనిచేసేవాడు. కొన్ని రకాల ప్రమాద మరణాల సమాచారం అప్పుడప్పుడు రెండు వేర్వేరు పరిపాలనా శాఖలకు అందుతుందని అక్కడ తెలుసుకున్నాడు.</p>
+<p>అలాంటి ఒక మరణాన్ని రెండుసార్లు లెక్కించేలా చేశాడు.</p>
+<p>అమ్మ మరో శాఖలో పనిచేసేది. ఆమె అతనికి సహాయం చేసింది.</p>
+<p>రెండోసారి లెక్కించిన ఆ మరణం ఫలితమే నేను.</p>
+<p>నాకు పదకొండు నెలల వయసులో మోసం బయటపడింది. ఇద్దరికీ నిబంధనల ప్రకారం ముప్పై రెండేళ్ల శిక్ష విధించారు. ఎప్పటిలాగే శిక్షను ఎంచుకునే అవకాశం ఇచ్చారు.</p>
+<p>ముప్పై రెండేళ్లు దిద్దుబాటు కేంద్రంలో చికిత్స తీసుకుంటూ గడపవచ్చు. లేదా అంతే కాలం స్వేచ్ఛగా బయట ఉంటూ, చికిత్స లేకుండా సహజంగా వయసు పెరగనివ్వవచ్చు.</p>
+<p>ఆ సిద్ధాంతం చాలా సరళమైనది.</p>
+<p>మనిషికి రెండు విలువైన ఆస్తులు ఉన్నాయి. అతని సమయం, అతని యవ్వనం. అతనివల్ల సమాజానికి నష్టం జరిగింది కాబట్టి, వాటిలో ఏదో ఒకదానిలో కొంత తీసుకునే హక్కు సమాజానికి ఉంది.</p>
+<p>దేన్ని వదులుకోవడం తనకు సులభమో అతనే ఎంచుకోవచ్చు.</p>
+<p>ఈ వ్యవస్థకు అనుకూలంగా చెప్పడానికి చాలా ఉంది. ధనవంతులు డబ్బుతో శిక్ష తప్పించుకోలేరు. పేదలకు ప్రత్యేకమైన ఆర్థిక నష్టం ఉండదు. ఒకే శారీరక లక్షణంతో గుర్తించగల శాశ్వత నేరస్థుల వర్గం ఏర్పడదు. జైళ్లలోనూ పెద్దగా రద్దీ ఉండదు.</p>
+<p>ఐదేళ్ల శిక్ష పడిన యువకుడు సాధారణంగా వయసు పెరగడాన్నే ఎంచుకునేవాడు.</p>
+<p>నలభై ఐదేళ్ల వ్యక్తికి యాభై ఏళ్ల శిక్ష పడితే, ఎక్కువగా జైలుకే వెళ్లేవాడు.</p>
+<p>డెబ్బై ఏళ్ల వ్యక్తికి యాభై ఏళ్ల శిక్ష పడితే ఎప్పుడూ జైలుకే వెళ్లేవాడు.</p>
+<p>స్వేచ్ఛ విలువకూ కొన్ని పరిమితులున్నాయి మరి.</p>
+<p>శిక్ష పడినప్పుడు మా అమ్మానాన్నలిద్దరి శారీరక వయసూ ఇరవై నాలుగే. నన్ను పెంచడానికి ఒకరు బయట ఉండాలని నిర్ణయించుకున్నారు.</p>
+<p>నాణెం ఎగరేసి నిర్ణయించుకున్నారు.</p>
+<p>అమ్మ నాతోనే ఉండిపోయింది.</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>నాన్న తిరిగివచ్చిన మూడో సాయంత్రం నా అపార్ట్‌మెంట్‌లో కలిసి భోజనం చేశాం.</p>
+<p>తన వృత్తి ఇప్పుడు ఎలా ఉందో తెలుసుకోవడంలో నాన్న మధ్యాహ్నమంతా గడిపాడు. గణాంక పరిపాలనలో తనకు శిక్షణ ఇచ్చిన ప్రత్యేక విభాగం ఇరవై ఒక్క ఏళ్ల క్రితమే అంతరించిపోయిందని తెలిసింది.</p>
+<p>ఆయన కొంచెం ఆలోచనలో పడ్డాడు.</p>
+<p>“మరొకటి నేర్చుకోవడానికి నీకు బోలెడు సమయం ఉంటుంది కదా,” అన్నాను.</p>
+<p>ఆయన నావైపు చూశాడు.</p>
+<p>“అవును. దానికైతే కొరత లేదు.”</p>
+<p>అమ్మ భోజనం సర్దుతోంది. నాన్న కొంతసేపు ఆమెను చూశాడు.</p>
+<p>“జాన్, ముప్పై రెండేళ్లకే చికిత్స ఎందుకు మొదలుపెట్టావు?”</p>
+<p>“నాకు ముప్పై రెండేళ్ల వయసు నచ్చింది.”</p>
+<p>“ఇరవై ఎనిమిదేళ్లప్పుడు ఆ వయసూ నచ్చింది కదా.”</p>
+<p>“ముప్పై రెండు ఇంకా బాగా నచ్చింది.”</p>
+<p>“ముప్పై ఆరు ఇంకా బాగా నచ్చేదేమో నీకెలా తెలుసు?”</p>
+<p>“నాకు తెలియదు.”</p>
+<p>ఆయన కొంతసేపు ఆలోచించాడు.</p>
+<p>“చాలా ముఖ్యమైన నిర్ణయంలా ఉంది. తగిన ఆధారాలు లేకుండానే తీసుకోవాలి.”</p>
+<p>“చాలాసార్లు అంతే,” అంది అమ్మ. “నువ్వు ఇరవై నాలుగేళ్లకే నిర్ణయించుకున్నావు.”</p>
+<p>“నాకు మంచి కారణాలున్నాయి.”</p>
+<p>“నీ జుట్టు చాలా బాగుండేది.”</p>
+<p>ఆ సాయంత్రం మొదటిసారి నాన్న నవ్వాడు.</p>
+<p>తర్వాత, “పాత బెన్నింగ్టన్ గుర్తున్నాడా?” అని అడిగాడు.</p>
+<p>“తప్పకుండా.”</p>
+<p>“నిన్న నన్ను చూడటానికి వచ్చాడు. ఇప్పటికీ ఇరవై మూడే. రెండు వందల పద్నాలుగేళ్లుగా ఇరవై మూడేళ్లుగానే ఉన్నాడు.”</p>
+<p>“రెండు వందల పంతొమ్మిది,” అంది అమ్మ.</p>
+<p>“మళ్లీ పెళ్లి చేసుకున్నాడు.”</p>
+<p>“తొమ్మిదోసారా?”</p>
+<p>“పదకొండోసారి.”</p>
+<p>అమ్మ ఒక పళ్లెం కింద పెట్టింది.</p>
+<p>“అలాగా? ఈసారి ఆ అమాయకురాలు ఎవరు?”</p>
+<p>“ఆమెకు నూట ఎనభై ఏళ్లు. పంతొమ్మిదేళ్లలా కనిపిస్తుంది.”</p>
+<p>“అయితే తను ఏం చేస్తోందో బాగా తెలిసే ఉంటుంది.”</p>
+<p>నాన్న నవ్వాడు. నాకు తెలియని వ్యక్తుల గురించి, నా పుట్టుకకు ముందరి సంగతుల గురించి వాళ్లు మాట్లాడుకోవడం వినడం బాగుంది. కొద్ది నిమిషాలపాటు వాళ్లు కలిసి ఎలా ఉండేవారో ఊహించగలిగాను.</p>
+<p>తర్వాత నాన్న మామూలుగా అడిగినట్టే, “మేరీ, ఇక మనం ఏం చేద్దామో ఆలోచించావా?” అన్నాడు.</p>
+<p>అమ్మ భోజనం చేస్తూనే ఉంది.</p>
+<p>“ఆస్ట్రేలియా వెళ్దామనుకున్నాను. నీకెప్పుడూ అక్కడికి వెళ్లాలని ఉండేది.”</p>
+<p>“మన ఇద్దరి గురించి అడుగుతున్నాను.”</p>
+<p>“నాకు తెలుసు జార్జ్.”</p>
+<p>కొంతసేపు నిశ్శబ్దం.</p>
+<p>“అంత సులభం కాదు,” అన్నాడు నాన్న.</p>
+<p>“కాదు.”</p>
+<p>“ఇలా చెప్పడం నాకు కొంచెం హాస్యాస్పదంగా ఉంది.”</p>
+<p>“అంత అవసరం లేదు. దీనిగురించి ఆలోచించడానికి నాకు ముప్పై రెండేళ్లు దొరికాయి. నీకు మూడు రోజులే.”</p>
+<p>ఆయన ముఖం ఎర్రబడింది.</p>
+<p>“నాకూ ముప్పై రెండేళ్లు ఉన్నాయి.”</p>
+<p>అమ్మ ఆయనవైపు చూసింది. ఆమె చూపులో ఇంతకు ముందెన్నడూ చూడని భావం కనిపించింది.</p>
+<p>“అవును,” నెమ్మదిగా అంది. “నీకూ ఉన్నాయనుకుంటాను.”</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>నా వృత్తి గణిత సామాజిక శాస్త్రం. నాన్న విడుదలయ్యే సమయానికి రెండు రకాల శిక్షల తీవ్రతను పోల్చే ప్రభుత్వ అధ్యయనంలో పనిచేస్తున్నాను.</p>
+<p>ఆ అంశంపై నాకు కొంత వ్యక్తిగత ఆసక్తి కూడా ఉంది.</p>
+<p>రెండు ప్రధాన అభిప్రాయాలుండేవి.</p>
+<p>మొదటి అభిప్రాయం ప్రకారం నిరవధికంగా జీవించగల మనుషుల సమాజంలో జైలు శిక్ష హాస్యాస్పదంగా స్వల్పమైనది.</p>
+<p>మరో ముప్పై వేల ఏళ్లు జీవించే అవకాశం ఉన్నవాడికి ముప్పై ఏళ్ల జైలు శిక్ష ఎంత? భాషలు నేర్చుకోవచ్చు, గణితం చదవవచ్చు, కవితలు రాయవచ్చు, నిద్రపోవచ్చు. బయటకు వచ్చేటప్పటికి లోపలికి వెళ్లినప్పటి వయసులోనే ఉంటాడు.</p>
+<p>రెండో అభిప్రాయం ప్రకారం బలవంతంగా వయసు పెరిగేలా చేయడం అనాగరికం.</p>
+<p>ఇరవై ఐదేళ్లకు శిక్ష పడి, నలభై ఏళ్ల తర్వాత అరవై ఏడు ఏళ్లకు చేరిన మహిళ, సమస్త వైద్యశాస్త్రమూ తిరిగి ఇవ్వలేని దాన్ని కోల్పోయింది. ఆమె మరో పదివేల ఏళ్లు జీవించవచ్చు. ఆ సంవత్సరాలన్నీ ఆమె శారీరక వయసు అరవై ఏడే ఉంటుంది.</p>
+<p>మూడో చిన్న వర్గం రెండు శిక్షలనూ అనాగరికమైనవిగా భావించేది. వాళ్లు ఆదర్శవాదులని అందరూ ఒప్పుకునేవారు. అందుకే కమిషన్లలో పనిచేయడానికి వారిని చాలా అరుదుగా పిలిచేవారు.</p>
+<p>నా పద్ధతి గణాంకాలపై ఆధారపడింది.</p>
+<p>నేను 18,26,411 మంది దోషుల రికార్డులు సేకరించి, శారీరక వయసు, పుట్టినప్పటి నుంచి గడిచిన కాలం, వృత్తి, లింగం, శిక్ష వ్యవధి, వైవాహిక స్థితి, ఇంకా దాదాపు ముప్పై ఇతర చరరాశుల ప్రకారం అమర్చాను.</p>
+<p>ఫలితాలు సంతృప్తికరంగా ఉన్నాయి.</p>
+<p>ఒక వ్యక్తి గురించి తగిన సమాచారం ఉంటే, 94.6 శాతం సందర్భాల్లో అతను ఏ శిక్ష ఎంచుకుంటాడో చెప్పగలిగేవాణ్ని.</p>
+<p>అయితే నా సమీకరణాలు దాదాపు పూర్తిగా విఫలమైన వర్గం ఒకటుంది.</p>
+<p>చిన్నపిల్లల తల్లిదండ్రులు.</p>
+<p>రెండేళ్ల పిల్ల ఉన్న ముప్పై ఏళ్ల మహిళకు నలభై ఏళ్ల శిక్ష పడితే, ఇతర పరిస్థితులన్నీ ఒకేలా ఉన్న సంతానం లేని మహిళతో పోలిస్తే, వయసు పెరగడాన్ని ఎంచుకునే అవకాశం దాదాపు ఏడు రెట్లు ఎక్కువ.</p>
+<p>పురుషుల్లో ఈ నిష్పత్తి కొద్దిగా తక్కువ.</p>
+<p>మరో ఆసక్తికరమైన విషయం ఏమిటంటే, చిన్న పిల్ల వయసు పెరిగే కొద్దీ ఈ ప్రభావం క్రమంగా తగ్గేది.</p>
+<p>పదహారేళ్లకు దాదాపు పూర్తిగా మాయమయ్యేది.</p>
+<p>నా పై అధికారి డాక్టర్ ఆర్మండ్‌కు ఈ లెక్కలు చూపించాను.</p>
+<p>ఆయన చిన్నగా, గులాబీ రంగు ముఖంతో ఉండేవాడు. శారీరక వయసు ఇరవై రెండే. మూడొందల అరవై ఏళ్లుగా ప్రభుత్వ పరిశోధనకు నాయకత్వం వహిస్తున్నాడు.</p>
+<p>“చాలా స్పష్టంగా ఉంది,” అన్నాడు.</p>
+<p>“అవునా?”</p>
+<p>“తప్పకుండా. తల్లిదండ్రుల ప్రేమ.”</p>
+<p>“పదహారేళ్లకు తల్లిదండ్రుల ప్రేమ ముగిసిపోతుందా?”</p>
+<p>“ఆధారపడటం ముగుస్తుంది.”</p>
+<p>“నిజంగానా?”</p>
+<p>ఆయన కొంచెం విసుక్కున్నాడు.</p>
+<p>“దాదాపుగా.”</p>
+<p>రెండో రకం గణాంకాలను ఆయన ముందు పెట్టాను.</p>
+<p>“వీరు రెండోసారి దోషులుగా తేలినవారు. తమ పిల్లలు చిన్నగా ఉన్నప్పుడు మొదటిసారి జైలు శిక్ష అనుభవించారు.”</p>
+<p>ఆయన జాగ్రత్తగా చూశాడు. కనుబొమ్మలు పైకెళ్లాయి.</p>
+<p>“ఆసక్తికరంగా ఉంది.”</p>
+<p>“చాలా. పిల్లలు పెద్దవాళ్లయ్యాక కూడా రెండోసారి జైలుకు వెళ్లకుండా ఉండటానికి సాధారణ జనాభా కంటే ఎంతో ఎక్కువ వయసు పెరగడాన్ని అంగీకరిస్తారు.”</p>
+<p>“బహుశా జైలు అనుభవం చెడ్డదేమో.”</p>
+<p>“పిల్లలు లేని మాజీ ఖైదీల్లో ఈ ప్రభావం కనిపించదు.”</p>
+<p>ఆయన మళ్లీ గణాంకాలను చూశాడు.</p>
+<p>“ఏం చేస్తావు?”</p>
+<p>“వారిలో కొందరితో మాట్లాడాలనుకుంటున్నాను.”</p>
+<p>“అలాగే.”</p>
+<p>మొదట నాన్నతో మొదలుపెట్టాను.</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>ప్రజా ఉద్యానవనంలో నాన్న కనిపించాడు. తొమ్మిదేళ్ల పాపతో చదరంగం ఆడుతున్నాడు.</p>
+<p>ఆమె ఆయన్ని ఓడిస్తోంది.</p>
+<p>ఆయన ఓటమిని ఒప్పుకుని, గంభీరంగా ఆమెతో చేతులు కలిపి, వచ్చి నా పక్కన బెంచీపై కూర్చున్నాడు.</p>
+<p>“అసాధారణమైన పాప,” అన్నాడు. “ఆరు ఎత్తుల్లో చెక్‌మేట్ చేసే దారి చూసింది. నేను అసలు గమనించలేదు.”</p>
+<p>“ఈ రోజుల్లో పిల్లలు చదరంగంలో బాగా ఆడుతున్నారు.”</p>
+<p>“అలాగే అనిపిస్తోంది.”</p>
+<p>పాప పరుగెత్తుకుంటూ వెళ్లడం చూశాడు.</p>
+<p>“నువ్వూ అలాగే ఆడేవాడివా?”</p>
+<p>“చదరంగమా? ఫర్వాలేదు.”</p>
+<p>“నేను చాలా ఆడేవాణ్ని. నీకు నేర్పాలనుకునేవాణ్ని.”</p>
+<p>“అమ్మ నేర్పింది.”</p>
+<p>“అవును. నేర్పే ఉంటుంది.”</p>
+<p>నా సందర్శన ఉద్దేశం వివరించాను.</p>
+<p>ఆయన శ్రద్ధగా విన్నాడు. మంచి గణాంక నిపుణుడైన ఆయనతో అదనపు వివరణ అవసరం లేకుండానే లెక్కల గురించి చర్చించడం ఆనందంగా ఉంది.</p>
+<p>చివరికి, “మళ్లీ ఎంచుకునే అవకాశం వస్తే ఏది ఎంచుకుంటావు?” అని అడిగాను.</p>
+<p>“వయసు పెరగడం.”</p>
+<p>ఆయన కొంతైనా తటపటాయిస్తాడనుకున్నాను.</p>
+<p>“మొత్తం ముప్పై రెండేళ్లా?”</p>
+<p>“అవును.”</p>
+<p>“నీకు యాభై ఆరేళ్లు వచ్చేవి.”</p>
+<p>“మీ అమ్మకు యాభై ఆరే కదా.”</p>
+<p>“బాధగా ఉండదా?”</p>
+<p>“తప్పకుండా ఉంటుంది. ఎంత వెర్రి ప్రశ్న.”</p>
+<p>ఆయన వెనక్కి వాలాడు.</p>
+<p>“జాన్, నువ్వెప్పుడైనా దిద్దుబాటు కేంద్రానికి వెళ్లావా?”</p>
+<p>“లేదు.”</p>
+<p>“అక్కడ సౌకర్యంగానే ఉంటుంది. నాకు ప్రత్యేక గది, మంచి భోజనం, గ్రంథాలయంలో అపరిమిత సౌకర్యం ఉండేవి. మూడు భాషలు నేర్చుకున్నాను. తొలి పారిశ్రామిక యుగ చరిత్రలో మంచి పరిజ్ఞానం సంపాదించాను. స్నేహితులూ ఉన్నారు. అప్పుడప్పుడు విసుగొచ్చేది. బయట ఉన్నప్పుడూ అప్పుడప్పుడు విసుగొచ్చేది కదా.”</p>
+<p>“మరి సమస్య ఏమిటి?”</p>
+<p>“నువ్వు మొదటిసారి నడవడం ఎప్పుడు నేర్చుకున్నావు?” అని అడిగాడు.</p>
+<p>“నాకేమీ గుర్తులేదు.”</p>
+<p>“పద్నాలుగు నెలల ఆరు రోజుల వయసులో.”</p>
+<p>ఆయన్ని చూశాను.</p>
+<p>“మీ అమ్మ చెప్పింది. రికార్డింగ్ చూపించింది. నువ్వు కుర్చీ నుంచి బల్ల దగ్గరికి మూడు అడుగులేసి పడిపోయావు. ఎంత ఆశ్చర్యపోయావంటే దాదాపు నిమిషంపాటు కదలకుండా కూర్చున్నావు.”</p>
+<p>నవ్వాడు.</p>
+<p>“ఆ రికార్డింగ్ వందలసార్లు చూశాను.”</p>
+<p>కొద్దిసేపు ఆగాడు.</p>
+<p>“నీకు ఐదేళ్లప్పుడు రాళ్ల సేకరణ ఉండేది. వాటిని పరిమాణం ప్రకారం అమరిస్తే అవి పెరుగుతాయని నీ సిద్ధాంతం.”</p>
+<p>“నాకు గుర్తుంది.”</p>
+<p>“అవునా? మంచిది. నీకు గుర్తుంటుందో లేదో తెలియలేదు.”</p>
+<p>కాసేపు మౌనంగా ఉన్నాడు.</p>
+<p>“నేను పంపిన చిన్న యాంత్రిక ఏనుగు గుర్తుందా? నీకు ఏడేళ్లు.”</p>
+<p>“బాగా గుర్తుంది. దాన్ని విప్పేశాను.”</p>
+<p>“మళ్లీ బిగించగలిగావా?”</p>
+<p>“లేదు.”</p>
+<p>“ఎలా బిగించాలో నేను చూపించేవాణ్ని.”</p>
+<p>ఏం చెప్పాలో తోచలేదు.</p>
+<p>“తెలుసా,” అన్నాడు నాన్న, “బయటకు వచ్చాక మనకు కలిసి గడపడానికి ఎంతో సమయం ఉంటుందని నన్ను నేను ఓదార్చుకునేవాణ్ని. బహుశా వేల ఏళ్లు. కలిసి ప్రయాణించవచ్చు, కలిసి పనిచేయవచ్చు. మంచి స్నేహితులం కావచ్చు.”</p>
+<p>“ఇప్పటికీ కావచ్చు.”</p>
+<p>“అవును, కావచ్చు.”</p>
+<p>ఆయన నావైపు చూశాడు.</p>
+<p>“కానీ నీకు మళ్లీ ఏడేళ్లు రావు కదా?”</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>అమ్మ మాత్రం అంత తేలికగా మాట్లాడలేదు.</p>
+<p>“నాకు ఊహాజనిత ప్రశ్నలు నచ్చవు,” అంది.</p>
+<p>“ఇది సరైన ప్రశ్నే.”</p>
+<p>“సమాధానం చెప్పాల్సింది వేరేవాళ్లయితే చాలాసార్లు అలాగే అనిపిస్తుంది.”</p>
+<p>ఆమె అపార్ట్‌మెంట్‌లో ఉన్నాం. చిన్న అద్దంలో చూసుకుంటూ కళ్ల కింద ఏదో రాసుకుంటోంది.</p>
+<p>వయసు గుర్తులను తాత్కాలికంగా దాచే పరిశ్రమ బాగా అభివృద్ధి చెందింది. దాని ముఖ్య వినియోగదారులు శిక్ష పూర్తి చేసుకున్న నేరస్థులు, యవ్వనంలో దురదృష్టకరమైన నిర్ణయాలు తీసుకున్నవారు.</p>
+<p>“నువ్వు,” అని పట్టుబట్టాను, “జైలుకు వెళ్లడానికే ఇష్టపడేదానివా?”</p>
+<p>అమ్మ అద్దం కింద పెట్టింది.</p>
+<p>“కొన్నిసార్లు.”</p>
+<p>“ఎప్పుడు?”</p>
+<p>“నీకు పద్నాలుగేళ్లు ఉన్నప్పుడు దాదాపు ఎప్పుడూ.”</p>
+<p>“అమ్మా!”</p>
+<p>ఆమె నవ్వింది.</p>
+<p>“జాన్, వయసు పెరగడం నాకు నచ్చిందనుకుంటున్నావా? నాకు ముప్పై ఐదేళ్లు వచ్చేసరికి ప్రజా రవాణాలో జనం నాకు సీట్లు ఇవ్వడం మొదలుపెట్టారు. నలభైకి అపరిచితులు నాకు ఏదో ఆసక్తికరమైన నేర చరిత్ర ఉందనుకునేవారు. యాభైకి ఒక యువతి వయసు ఆపే చికిత్స కనిపెట్టిన రోజులు నాకు గుర్తున్నాయా అని అడిగింది.”</p>
+<p>“ఏం చెప్పావు?”</p>
+<p>“నేనే కనిపెట్టానని చెప్పాను.”</p>
+<p>మళ్లీ అద్దం తీసుకుంది.</p>
+<p>“నలభై ఎనిమిదేళ్లప్పుడు,” అంది, “మీ నాన్నతో మిగిలిన ఎనిమిదేళ్ల శిక్షను మార్చుకోవడానికి అనుమతి అడిగాను.”</p>
+<p>ఆమెను చూస్తూ ఉండిపోయాను.</p>
+<p>“నాకు తెలియదు.”</p>
+<p>“అతనికీ తెలియదు. దరఖాస్తు తిరస్కరించారు. మొదటి ఏడాది తర్వాత శిక్ష మార్చుకోవడానికి చట్టం అనుమతించదు.”</p>
+<p>“ఎందుకు మార్చుకోవాలనుకున్నావు?”</p>
+<p>“నువ్వు పెద్దవాడివయ్యావు. నీ సొంత అపార్ట్‌మెంట్ ఉంది. బోలెడు అంకెలతో ఏదో నిరూపించడంలో తీరిక లేకుండా ఉన్నావు. నేను ఇంకా వయసు పెరగనివ్వడానికి పెద్దగా కారణం కనిపించలేదు.”</p>
+<p>ఆమె చెంపను తాకింది.</p>
+<p>“ఎనిమిదేళ్లంటే చాలా తేడా ఉండేది.”</p>
+<p>“మొత్తానికి నువ్వు తప్పు నిర్ణయం తీసుకున్నానని అనుకుంటున్నావా?”</p>
+<p>ఆమె స్పష్టంగా ఆశ్చర్యపోయింది.</p>
+<p>“అయ్యో, లేదు.”</p>
+<p>“ఇప్పుడు అంతా తెలిసినా?”</p>
+<p>“ఇప్పుడు అంతా తెలుసు కాబట్టే మరీ అలా అనుకోవడం లేదు.”</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>సెప్టెంబరులో జెనీవాలో కమిషన్ సమావేశమైంది.</p>
+<p>గణాంకాలు సమర్పించి, గణిత విశ్లేషణ వివరించి, నా సిఫార్సులు ఉంచాను.</p>
+<p>శారీరక వయసు నలభై ఉన్న కమిషనర్ ఫెల్డ్ మధ్యలో మాట్లాడాడు. కావాలనే మధ్యవయసులో నిలిచినవారికి ఉండే ప్రత్యేకమైన హుందాతనం ఆయనలో ఉంది.</p>
+<p>“డాక్టర్ హార్లండ్, ఖైదీ శిక్ష వ్యవధి అతని పిల్లల వయసుపై ఆధారపడాలని సూచిస్తున్నారా?”</p>
+<p>“ఇతర అంశాలతోపాటు దానిపైనా.”</p>
+<p>“దీనివల్ల తల్లిదండ్రులకు అనుకూలంగా వివక్ష చూపినట్టు కాదా?”</p>
+<p>“అవుతుంది.”</p>
+<p>“అది న్యాయమని భావిస్తున్నారా?”</p>
+<p>“ప్రస్తుత వ్యవస్థలో పిల్లల పట్ల ఉన్న వివక్ష అన్యాయమని భావిస్తున్నాను.”</p>
+<p>బల్ల చుట్టూ కొంత కదలిక కనిపించింది.</p>
+<p>“ఒక మనిషిని ఇరవై ఏళ్లు జైల్లో ఉంచితే, అతను తన జీవితంలో ఇరవై ఏళ్లు కోల్పోయాడనీ మిగిలిన జీవితం అతని దగ్గరే ఉందనీ సాధారణంగా అనుకుంటాం. మన సమాజంలో మిగిలిన జీవితం చాలా దీర్ఘంగా ఉండవచ్చు.”</p>
+<p>“అవును.”</p>
+<p>“అయితే ఆ ఇరవై ఏళ్లలో అతని పరిచయస్తులూ జీవిస్తూనే ఉంటారు. సాధారణంగా అది పెద్ద కష్టం కాదు. స్నేహితులు శారీరకంగా అలాగే ఉంటారు. భార్య చికిత్స తీసుకుంటుంటే ఆమె కూడా అలాగే కనిపిస్తుంది. అతని వృత్తి మారిపోవచ్చు. ఇంకొకటి నేర్చుకోవచ్చు.”</p>
+<p>కొద్దిసేపు ఆగాను.</p>
+<p>“పిల్లల విషయంలో పరిస్థితి ప్రత్యేకమైనది. వారు తప్పనిసరిగా, తిరిగి మార్చలేని మార్పులకు లోనవుతారు. శిక్ష వల్ల ఆ వ్యక్తి తన పిల్లల జీవితంలోని ఆ దశల్లో వారితో ఉండే అవకాశాన్ని శాశ్వతంగా కోల్పోతాడు.”</p>
+<p>“నేరం చేస్తే పరిణామాలు ఎప్పుడూ ఉంటాయి,” అన్నాడు ఫెల్డ్.</p>
+<p>“తప్పకుండా. ఆ పరిణామాలను మనం తప్పు ప్రమాణాలతో కొలుస్తున్నామని మాత్రమే అంటున్నాను.”</p>
+<p>“ఏ ప్రమాణాలు సూచిస్తారు?”</p>
+<p>“సంఘటనలు.”</p>
+<p>ఆయన కనుబొమ్మలు ముడిచాడు.</p>
+<p>“కమిషనర్ గారూ, మీ జీవితం నుంచి ఒక ఏడాది తీసేసే హక్కు నాకుందనుకోండి. వచ్చే ఏడాదిని ఇస్తారా, లేక మీ భార్యను మొదటిసారి కలిసిన ఏడాదిని ఇస్తారా?”</p>
+<p>ఆయన నోరు తెరిచి మళ్లీ మూశాడు.</p>
+<p>“రెండింటిలోనూ దాదాపు సమానమైన సెకన్లు ఉంటాయి,” అన్నాను.</p>
+<p>నా పక్కన డాక్టర్ ఆర్మండ్ చిన్న శబ్దం చేశాడు. బహుశా దగ్గు వచ్చిందేమో.</p>
+<p>“ఖైదీలు స్వయంగా ఈ విషయాలకు అంత ప్రాముఖ్యం ఇస్తారనడానికి ఆధారం ఉందా?” అని అధ్యక్షుడు అడిగాడు.</p>
+<p>“నాలుగు వందల పన్నెండు మంది మాజీ ఖైదీలతో మాట్లాడాను. ఒకే కుటుంబంలోని ఇద్దరికి రెండు రకాల శిక్షలూ ఒకేసారి అమలైన సందర్భాన్ని చాలా దగ్గరగా అధ్యయనం చేసే అవకాశం కూడా వచ్చింది.”</p>
+<p>మా అమ్మానాన్నల గురించి వివరించాను.</p>
+<p>నేను ముగించాక ఫెల్డ్, “మీ దృష్టిలో మీ తల్లిదండ్రుల్లో ఎవరికి ఎక్కువ కష్టం కలిగింది?” అని అడిగాడు.</p>
+<p>“నాకు తెలియదు.”</p>
+<p>“కానీ గణిత సామాజిక శాస్త్రవేత్తగా మీరు…”</p>
+<p>“వారు ఏది ఎంచుకుంటారో చెప్పగలను. ఇద్దరూ ఎంత బాధ అనుభవించారో చెప్పలేను.”</p>
+<p>అధ్యక్షుడు ముందుకు వంగాడు.</p>
+<p>“ఇద్దరూ బయట ఉండటానికే ఇష్టపడేవారా?”</p>
+<p>“అవును.”</p>
+<p>“అయినా ఒకరే ఉండగలిగారు కదా.”</p>
+<p>“అవును.”</p>
+<p>“మరి మొదట ఎలా నిర్ణయించారు?”</p>
+<p>“నాణెం ఎగరేశారు.”</p>
+<p>అధ్యక్షుడు నవ్వాడు.</p>
+<p>“బహుశా డాక్టర్ హార్లండ్, మీ తల్లిదండ్రులే మీకంటే మంచి గణితజ్ఞులేమో.”</p>
+<p>అందరూ నవ్వారు.</p>
+<p>నేనూ నవ్వాను.</p>
+<p>అప్పుడు ఆయన చెప్పింది నిజమేనేమో అనిపించింది.</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>ఆ సాయంత్రం నాన్నను చూడటానికి వెళ్లాను.</p>
+<p>ఆయన మళ్లీ అమ్మ అపార్ట్‌మెంట్‌లో ఉండటం మొదలుపెట్టాడు. అదొక ప్రయోగమని ఇద్దరూ వేర్వేరుగా, ఒకే మాటల్లో నాకు చెప్పారు.</p>
+<p>అమ్మ బయటకు వెళ్లింది.</p>
+<p>నాన్న వంటగదిలోని ఒక పరికరాన్ని బాగుచేస్తున్నాడు. అది పనిచేసే సూత్రాలే ఆయన జైలుకు వెళ్లకముందు పాతబడిపోయాయి.</p>
+<p>“నాన్నా, నాణెం ఎగరేసినప్పుడు బొమ్మో బొరుసో ఎవరు అన్నారు?”</p>
+<p>ఆయన తలెత్తాడు.</p>
+<p>“ఏ నాణెం?”</p>
+<p>“ఎవరు జైలుకు వెళ్లాలో నిర్ణయించిన నాణెం.”</p>
+<p>“ఆ, అదా.”</p>
+<p>మళ్లీ పరికరం వైపు తిరిగాడు.</p>
+<p>“నేనే అన్నాను.”</p>
+<p>“బొమ్మా, బొరుసా?”</p>
+<p>“బొమ్మ.”</p>
+<p>“నువ్వు ఓడిపోయావా?”</p>
+<p>“లేదు. గెలిచాను.”</p>
+<p>కూర్చున్నాను.</p>
+<p>“నువ్వు గెలిచావా?”</p>
+<p>“అవును.”</p>
+<p>“అయినా జైలుకే వెళ్లాలనుకున్నావా?”</p>
+<p>ఆయన నిట్టూర్చాడు.</p>
+<p>“ఏం జరిగిందో మీ అమ్మ చెప్పిందా?”</p>
+<p>“మీ ఇద్దరూ చెప్పారు.”</p>
+<p>“చూడు, గెలిచినవారికి నీతో బయట ఉండే హక్కు ఉంటుందని అనుకున్నాం.”</p>
+<p>“కానీ నువ్వు ఇప్పుడే…”</p>
+<p>“నేనేం చెప్పానో నాకు తెలుసు.”</p>
+<p>పనిముట్లు కింద పెట్టాడు.</p>
+<p>“జాన్, మీ అమ్మకు అప్పుడు ఇరవై నాలుగేళ్లు. చాలా అందంగా ఉండేది. వయసు పెరగడమంటే చాలా భయపడేది కూడా. ఆమె ఏమన్నా నాకు తెలుసు. నేను జైలుకు వెళ్తే కనీసం నువ్వైనా ఆమెతో ఉంటావనుకున్నాను.”</p>
+<p>“నీ ఎంపికను ఆమెకు ఇచ్చేశావా?”</p>
+<p>“నేను గెలిచానని చెప్పలేదు. నాణెం నా చేతిలో ఉంది. దాన్ని చూసి బొరుసు పడిందని చెప్పాను.”</p>
+<p>కాసేపు ఆలోచించాను.</p>
+<p>“పశ్చాత్తాపం కలుగుతుందా?”</p>
+<p>“తరచుగా.”</p>
+<p>మళ్లీ పనిముట్టు తీసుకున్నాడు.</p>
+<p>“మళ్లీ అవకాశం వస్తే అలాగే చేస్తావా?”</p>
+<p>కాస్త విసుగ్గా నావైపు చూశాడు.</p>
+<p>“నీకు సమాధానాలు ముందే తెలిసిన ప్రశ్నలు అడగడం మానేస్తే మంచిదనుకుంటాను.”</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>దాదాపు ఏడాది తర్వాత అమ్మ తన వైపు సంగతి చెప్పింది.</p>
+<p>అప్పటికి చిన్నపిల్లల తల్లిదండ్రుల జైలు శిక్షను, వీలైనంతవరకు, చిన్న పిల్లకు పదహారేళ్లు నిండిన తర్వాత అమలు చేయాలని కమిషన్ సిఫార్సు చేసింది.</p>
+<p>అది చిన్న సంస్కరణ. దాని గురించి నాకు కొంత గర్వంగా ఉండేది.</p>
+<p>అమ్మానాన్నలు ఆస్ట్రేలియా వెళ్లి వచ్చారు. నాన్న కొత్త వృత్తి చేపట్టాడు. అనుకోకుండా తోటపనిపై ఎంతో ఆసక్తి పెంచుకున్నాడు.</p>
+<p>ఇద్దరి మధ్యా బాగానే ఉన్నట్టనిపించింది.</p>
+<p>ఒకరోజు అమ్మ పాత వస్తువులు సర్దడంలో సహాయం చేస్తుండగా చిన్న వెండి నాణెం కనిపించింది.</p>
+<p>డబ్బుకు భౌతిక రూపం ఉన్న కాలానికి చెందిన పాత వస్తువు అది.</p>
+<p>“ఇదేనా ఆ ప్రసిద్ధ నాణెం?” అడిగాను.</p>
+<p>ఆమె చూసింది.</p>
+<p>“అవును. ఇంకా నా దగ్గర ఉందని మర్చిపోయాను.”</p>
+<p>“ఏం జరిగిందో నాన్న చెప్పాడు.”</p>
+<p>“అలాగా?”</p>
+<p>“తాను గెలిచానన్నాడు.”</p>
+<p>అమ్మ నవ్వింది.</p>
+<p>“పాపం జార్జ్. అబద్ధం చెప్పడం అతనికి ఎప్పుడూ రాలేదు.”</p>
+<p>“నీకు తెలుసా?”</p>
+<p>“తప్పకుండా.”</p>
+<p>“మరి అతన్ని జైలుకు ఎందుకు వెళ్లనిచ్చావు?”</p>
+<p>ఆమె నాణెాన్ని వేళ్ల మధ్య తిప్పింది.</p>
+<p>“ఎందుకంటే నేను నీతో ఉండాలనుకున్నాను.”</p>
+<p>ఆ సమాధానం అర్థం పూర్తిగా గ్రహించడానికి నాకు కొంత సమయం పట్టింది.</p>
+<p>“అర్థమైంది.”</p>
+<p>“లేదు, నువ్వు అర్థం చేసుకున్నావనుకోను. మీ నాన్నకూ నీతో ఉండాలని ఉంది. చాలా బలంగా కోరుకున్నాడు. గొప్ప త్యాగం చేస్తున్నాననుకున్నాడు. నిజంగానే త్యాగం చేశాడు. ఆ త్యాగం చేయనిచ్చాను.”</p>
+<p>నాణెం నా చేతికిచ్చింది.</p>
+<p>“నిజం తెలిసి ఉంటే అతను నన్ను క్షమించేవాడో లేదో అప్పుడప్పుడు అనుకుంటాను.”</p>
+<p>“ఏ నిజం? నేను నీతో ఉండాలని కోరుకున్నావనే విషయమా?”</p>
+<p>“అతను గెలిచాడని నాకు తెలుసనే విషయం.”</p>
+<p>నాణెం జేబులో వేసుకున్నాను.</p>
+<p>కొంతకాలంగా అడగాలనుకున్న ప్రశ్న ఒకటుంది.</p>
+<p>“అమ్మా, ఇదంతా విలువైనదేనా?”</p>
+<p>“ముప్పై రెండేళ్ల శిక్షా?”</p>
+<p>“అంతా. మోసం, విచారణ, నాన్న జైలుకు వెళ్లడం, నీకు వయసు పెరగడం. ఎనభై ఏడేళ్లు ఆగి చట్టబద్ధంగా పిల్లల్ని కనవచ్చు కదా. అప్పుడు మీ ఇద్దరికీ ఇరవై నాలుగే ఉండేది. అన్నీ దొరికేవి.”</p>
+<p>అమ్మ వినోదంగా నావైపు చూసింది.</p>
+<p>“నా ప్రియమైన అబ్బాయీ, నువ్వు శాస్త్రవేత్తవు కదా.”</p>
+<p>“అవును.”</p>
+<p>“అయితే మీ నాన్నా నేనూ ఎనభై ఏడేళ్లు ఆగితే వేరే బిడ్డ పుట్టేదని జీవశాస్త్రంలో ఈ మాత్రం తెలిసే ఉంటుంది.”</p>
+<p>“అవును, కానీ…”</p>
+<p>“అంతే,” అంది. “మాకు నువ్వే కావాలి.”</p>
+<p>అది పూర్తిగా అసంబద్ధమైన మాట. నిర్ణయం తీసుకున్నప్పుడు మా అమ్మానాన్నలకు నా గురించి ఏమీ తెలిసే అవకాశం లేదు. అనేక బిలియన్ల సంభావ్య పిల్లల్లో ఎవరైనా వారి సంతానం కావాలన్న కోరికను అంతే బాగా తీర్చేవారు.</p>
+<p>అది ఆమెకు వివరించగలిగేవాణ్ని.</p>
+<p>వివరించలేదు.</p>
+<svg class="ornament" width="78" height="18" viewBox="0 0 78 18" aria-hidden="true"><path fill="currentColor" d="M0 9l27-.65v1.3ZM78 9l-27-.65v1.3ZM39 0Q40 8 46 9Q40 10 39 18Q38 10 32 9Q38 8 39 0Z"/></svg>
+<p>ఇప్పుడు నా వయసు నూట డెబ్బై మూడు.</p>
+<p>శారీరకంగా ఇప్పటికీ ముప్పై రెండే.</p>
+<p>నాన్నకు ఇంకా ఇరవై నాలుగే, అమ్మకు యాభై ఆరు. గత నెల వాళ్ల రెండొందల పెళ్లిరోజు జరుపుకున్నారు. నాన్న మామూలు అద్దాలతో కళ్లద్దాలు పెట్టుకోవడం మొదలుపెట్టాడు. వాటివల్ల తనకు కొంత హుందాతనం వస్తుందని అనుకుంటాడు.</p>
+<p>జుట్టుకు కృత్రిమంగా నెరుపు కూడా తెప్పించుకున్నాడు.</p>
+<p>అది చూసి నాన్న హాస్యాస్పదంగా కనిపిస్తున్నాడని అమ్మ అంటుంది.</p>
+<p>చివరికి నా భార్యకూ నాకూ బిడ్డను కనడానికి అనుమతి వచ్చింది. నూట తొమ్మిదేళ్ల క్రితం దరఖాస్తు చేసుకున్నాం. ఈలోగా చాలాసార్లు దరఖాస్తు వెనక్కి తీసుకోవాలని తీవ్రంగా ఆలోచించామని ఒప్పుకోవాలి.</p>
+<p>చేయడానికి ఇంకా ఎన్నో పనులుండేవి.</p>
+<p>నిన్న చికిత్స ఆపేశాం.</p>
+<p>ఈ ఉదయం గడ్డం గీసుకుంటూ ముఖాన్ని మామూలు కంటే ఎక్కువ శ్రద్ధగా చూశాను. ఏడాదిలో చిన్న మార్పులు వస్తాయి. రెండేళ్లలో స్పష్టమైన మార్పులూ కనిపించవచ్చు.</p>
+<p>ఈ అవకాశం నన్ను ఊహించనంతగా కలవరపెడుతోంది.</p>
+<p>నాన్నకు ఫోన్ చేశాను.</p>
+<p>నా ఆందోళనలు ఎంతో సంతృప్తిగా విన్నాడు.</p>
+<p>“ఒకటి చెప్పు,” చివరికి అడిగాను. “ఏ వయసులో మళ్లీ చికిత్స మొదలుపెట్టాలి?”</p>
+<p>“వెంటనే. డాక్టర్లు అనుమతించగానే.”</p>
+<p>“పిల్లతోపాటు నేనూ కొంచెం వయసు పెరగడం మంచిది కాదా?”</p>
+<p>“కచ్చితంగా కాదు. దానివల్ల ప్రత్యేక ప్రయోజనం లేదు.”</p>
+<p>“కానీ అమ్మ నా వెంట వయసు పెరిగేలా చేసుకుంది.”</p>
+<p>“మీ అమ్మకు,” అన్నాడు నాన్న, “ఎంపికలు చాలా తక్కువ.”</p>
+<p>కొంతసేపు ఆలోచించాడు.</p>
+<p>“అయితే నీకు ఒక సలహా ఇస్తాను.”</p>
+<p>“ఏమిటి?”</p>
+<p>“పని నుంచి సెలవు తీసుకో.”</p>
+<p>“ఎంతకాలం?”</p>
+<p>“పదహారేళ్లు.”</p>
+<p>నవ్వాను.</p>
+<p>“నాన్నా, పదహారేళ్ల సెలవు వల్ల నా వృత్తి జీవితానికి ఏమవుతుందో తెలుసా?”</p>
+<p>కొద్దిసేపు నావైపు చూశాడు.</p>
+<p>“జాన్, గణిత సామాజిక శాస్త్రవేత్తగా ఉండటానికి నీకు ప్రపంచమంత సమయం ఉంది.”</p>
+<p>నవ్వాడు.</p>
+<p>“ఒక చిన్న పాపకు తండ్రిగా ఉండటానికి నీకు సరిగ్గా పదహారేళ్లే ఉన్నాయి.”</p>
+<p>“పాపే పుడుతుందో కూడా మనకు తెలియదు.”</p>
+<p>“లేదు,” అన్నాడు నాన్న. “తెలియదు కదా.”</p>
+<p>అకస్మాత్తుగా సంభాషణ తెర పరిధికి బయట ఉన్నదేదో ఆయనకు చాలా ఆసక్తికరంగా అనిపించినట్టుంది.</p>
+<p>“జాన్?”</p>
+<p>“ఏమిటి?”</p>
+<p>“ఎవరైనా సరే, వాళ్లకు నేను చదరంగం నేర్పితే నీకేమైనా అభ్యంతరమా?”</p></div></div>
+  </article>
+  <footer><a href="../"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span lang="en" class="tr">Stories</span><span lang="hi" class="tr">कहानियाँ</span><span lang="te" class="tr">కథలు</span></a><a href="#top"><span lang="en" class="tr">Back to top</span><span lang="hi" class="tr">शुरुआत पर जाएँ</span><span lang="te" class="tr">మొదటికి</span> ↑</a></footer>
+</main>
+<script>
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const id = document.body.dataset.story;
+  const menu = document.querySelector('.settings');
+  const trigger = menu.querySelector('summary');
+  const key = 'stories-place-' + id;
+  const save = (name,value) => {
+    try { localStorage.setItem(name, value); } catch {}
+  };
+  if (!id && location.hash) {
+    // Older shared links used a fragment instead of a story page.
+    const link = [...document.querySelectorAll('li a')].find(a =>
+      a.getAttribute('href') === './' + location.hash.slice(1) + '/');
+    if (link) { location.replace(link.href); return; }
+  }
+
+  let size = Math.round((Number(root.style.getPropertyValue('--scale')) || 1) * 100);
+  function sync() {
+    document.title = document.querySelector('h1 [lang="' + root.lang + '"]').textContent;
+    for (const b of menu.querySelectorAll('[data-language]'))
+      b.setAttribute('aria-pressed', b.dataset.language === root.lang);
+    for (const b of menu.querySelectorAll('[data-mode]'))
+      b.setAttribute('aria-pressed', b.dataset.mode === (root.dataset.mode || 'system'));
+    if (id) {
+      menu.querySelector('output').textContent = size + '%';
+      menu.querySelector('[data-step="-1"]').disabled = size <= 85;
+      menu.querySelector('[data-step="1"]').disabled = size >= 150;
+    }
+  }
+  sync();
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    const place = position();
+    closePanel(false);
+    applyPreferences();
+    size = Math.round((Number(root.style.getPropertyValue('--scale')) || 1) * 100);
+    sync();
+    restore(place);
+  });
+  function paragraphs() {
+    return document.querySelectorAll('.prose > [lang="' + root.lang + '"] p');
+  }
+  // Corresponding paragraphs have the same index in all three languages.
+  function position() {
+    if (!id || scrollY < 60) return null;
+    const ps = paragraphs();
+    let lo = 0, hi = ps.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (ps[mid].getBoundingClientRect().bottom < 0) lo = mid + 1;
+      else hi = mid;
+    }
+    const rect = ps[lo].getBoundingClientRect();
+    if (lo === 0 && rect.top > 0) return null;
+    return [lo, Math.max(0, -rect.top / rect.height)];
+  }
+  function restore(place) {
+    if (!place) return;
+    const p = paragraphs()[place[0]];
+    if (p) {
+      const box = p.getBoundingClientRect();
+      window.scrollBy(0, box.top + box.height * place[1]);
+    }
+  }
+  function closePanel(returnFocus) {
+    menu.open = false;
+    if (returnFocus) trigger.focus({preventScroll:true});
+  }
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.open) closePanel(true);
+  });
+  document.addEventListener('focusin', event => {
+    if (!menu.contains(event.target)) closePanel(false);
+    else menu.classList.remove('away');
+  });
+  menu.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) {
+      if (event.target.closest('.start')) closePanel(true);
+      return;
+    }
+    const {language,mode,step} = button.dataset;
+    const place = position();
+    if (language) {
+      root.lang = language;
+      save('stories-language', language);
+    }
+    if (mode) {
+      root.dataset.mode = mode;
+      save('stories-theme', mode);
+    }
+    if (step !== undefined) {
+      size = step === '0' ? 100 : Math.max(85, Math.min(150, size + Number(step)*5));
+      root.style.setProperty('--scale', size / 100);
+      save('stories-scale', size);
+    }
+    sync();
+    if (language || step !== undefined) restore(place);
+  });
+  document.addEventListener('click', event => {
+    if (menu.contains(event.target)) return;
+    if (menu.open) { closePanel(false); return; }
+    if (id && event.target.closest('article') && !window.getSelection()?.toString()) {
+      menu.classList.toggle('away');
+    }
+  });
+  if (!id) return;
+  const remember = () => save(key, JSON.stringify(position()));
+  if (!location.hash) {
+    try { restore(JSON.parse(localStorage.getItem(key))); } catch {}
+  }
+  let last = scrollY, timer;
+  window.addEventListener('scroll', () => {
+    const y = Math.max(scrollY,0);
+    if (y < 30 || menu.open) menu.classList.remove('away');
+    else if (Math.abs(y-last) > 6) {
+      if (y > last && trigger.matches(':focus:not(:focus-visible)')) trigger.blur();
+      menu.classList.toggle('away', y > last);
+    }
+    if (Math.abs(y-last) > 6 || y < 30) last = y;
+    clearTimeout(timer);
+    timer = setTimeout(remember, 250);
+  }, {passive:true});
+  window.addEventListener('pagehide', remember);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') remember();
+  });
+  for (const link of document.querySelectorAll('a[href="#top"]')) {
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      window.scrollTo(0,0);
+      remember();
+    });
+  }
+})();
+</script>
+</body>
+</html>

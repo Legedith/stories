@@ -1,119 +1,136 @@
 (() => {
-  "use strict";
-  const labels = {
-    en: {brand:"Stories", collection:"Collection", heading:"Story library", order:"Newest first", language:"Language", appearance:"Appearance", system:"System", light:"Light", dark:"Dark", skip:"Skip to story", top:"Back to top", locale:"en"},
-    hi: {brand:"कहानियाँ", collection:"संग्रह", heading:"कहानी संग्रह", order:"नई कहानियाँ पहले", language:"भाषा", appearance:"रंग रूप", system:"सिस्टम", light:"उजला", dark:"गहरा", skip:"कहानी पर जाएँ", top:"ऊपर जाएँ", locale:"hi-IN"},
-    te: {brand:"కథలు", collection:"సంకలనం", heading:"కథల సంకలనం", order:"కొత్త కథలు ముందు", language:"భాష", appearance:"రూపం", system:"సిస్టమ్", light:"వెలుగు", dark:"చీకటి", skip:"కథకు వెళ్లండి", top:"పైకి వెళ్లండి", locale:"te-IN"}
+  'use strict';
+  const root = document.documentElement;
+  const id = document.body.dataset.story;
+  const menu = document.querySelector('.settings');
+  const trigger = menu.querySelector('summary');
+  const key = 'stories-place-' + id;
+  const save = (name,value) => {
+    try { localStorage.setItem(name, value); } catch {}
   };
-  const el = id => document.getElementById(id);
-  const readPref = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
-  const savePref = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
-  let lang = readPref("stories-language", "en");
-  let theme = readPref("stories-theme", "system");
-  if (!labels[lang]) lang = "en";
-  if (!["system","light","dark"].includes(theme)) theme = "system";
-  const ordered = [...STORIES].sort((a,b) => b.published.localeCompare(a.published) || a.id.localeCompare(b.id));
-  const getSelected = () => ordered.find(s => s.id === location.hash.slice(1)) || ordered[0];
-  let selected = getSelected();
-  function applyTheme() {
-    document.documentElement.dataset.theme = theme;
-    el("theme").value = theme;
+  if (!id && location.hash) {
+    // Older shared links used a fragment instead of a story page.
+    const link = [...document.querySelectorAll('li a')].find(a =>
+      a.getAttribute('href') === './' + location.hash.slice(1) + '/');
+    if (link) { location.replace(link.href); return; }
   }
-  function render() {
-    if (!selected) return;
-    const t = labels[lang];
-    document.documentElement.lang = lang;
-    el("language").value = lang;
-    el("skip").textContent = t.skip;
-    el("back-top").textContent = t.top;
-    el("story-nav").setAttribute("aria-label", t.brand);
-    el("language").setAttribute("aria-label", t.language);
-    el("theme").setAttribute("aria-label", t.appearance);
-    for (const option of el("theme").options) option.textContent = t[option.value];
-    applyTheme();
-    const list = el("story-list");
-    list.replaceChildren();
-    for (const story of ordered) {
-      const li = document.createElement("li");
-      const a = document.createElement("a");
-      a.href = "#" + story.id;
-      if (story.id === selected.id) a.setAttribute("aria-current","true");
-      const title = document.createElement("span");
-      title.className = "story-name";
-      title.textContent = story.titles[lang] || story.titles.en;
-      a.append(title);
-      a.addEventListener("click", () => {
-        if (selected.id === story.id) el("reader").scrollIntoView();
-      });
-      li.append(a);
-      list.append(li);
+
+  let size = Math.round((Number(root.style.getPropertyValue('--scale')) || 1) * 100);
+  function sync() {
+    document.title = document.querySelector('h1 [lang="' + root.lang + '"]').textContent;
+    for (const b of menu.querySelectorAll('[data-language]'))
+      b.setAttribute('aria-pressed', b.dataset.language === root.lang);
+    for (const b of menu.querySelectorAll('[data-mode]'))
+      b.setAttribute('aria-pressed', b.dataset.mode === (root.dataset.mode || 'system'));
+    if (id) {
+      menu.querySelector('output').textContent = size + '%';
+      menu.querySelector('[data-step="-1"]').disabled = size <= 85;
+      menu.querySelector('[data-step="1"]').disabled = size >= 150;
     }
-    const actualLang = selected.text[lang] ? lang : "en";
-    el("reader").lang = lang;
-    el("story-title").textContent = selected.titles[lang] || selected.titles.en;
-    document.title = el("story-title").textContent;
-    const body = el("story-body");
-    body.replaceChildren();
-    if (actualLang !== lang) {
-      const notice = document.createElement("p");
-      notice.className = "muted";
-      notice.textContent = ({hi:"इस कहानी का अनुवाद अभी उपलब्ध नहीं है। मूल अंग्रेज़ी पाठ नीचे है।", te:"ఈ కథ అనువాదం ఇంకా అందుబాటులో లేదు. ఆంగ్ల మూలపాఠం కింద ఉంది."})[lang];
-      body.append(notice);
+  }
+  sync();
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    const place = position();
+    closePanel(false);
+    applyPreferences();
+    size = Math.round((Number(root.style.getPropertyValue('--scale')) || 1) * 100);
+    sync();
+    restore(place);
+  });
+  function paragraphs() {
+    return document.querySelectorAll('.prose > [lang="' + root.lang + '"] p');
+  }
+  // Corresponding paragraphs have the same index in all three languages.
+  function position() {
+    if (!id || scrollY < 60) return null;
+    const ps = paragraphs();
+    let lo = 0, hi = ps.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (ps[mid].getBoundingClientRect().bottom < 0) lo = mid + 1;
+      else hi = mid;
     }
-    const prose = document.createElement("div");
-    prose.lang = actualLang;
-    body.append(prose);
-    function appendInline(parent, value) {
-      const parts = value.split(/(\*[^*]+\*)/g);
-      for (const part of parts) {
-        if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
-          const em = document.createElement("em");
-          em.textContent = part.slice(1,-1);
-          parent.append(em);
-        } else {
-          parent.append(document.createTextNode(part));
-        }
-      }
+    const rect = ps[lo].getBoundingClientRect();
+    if (lo === 0 && rect.top > 0) return null;
+    return [lo, Math.max(0, -rect.top / rect.height)];
+  }
+  function restore(place) {
+    if (!place) return;
+    const p = paragraphs()[place[0]];
+    if (p) {
+      const box = p.getBoundingClientRect();
+      window.scrollBy(0, box.top + box.height * place[1]);
     }
-    selected.text[actualLang].forEach((scene, i) => {
-      if (i) {
-        const divider = document.createElement("div");
-        divider.className = "scene-break";
-        divider.setAttribute("aria-hidden","true");
-        divider.textContent = "✦";
-        prose.append(divider);
-      }
-      for (const paragraph of scene) {
-        const p = document.createElement("p");
-        appendInline(p, paragraph);
-        prose.append(p);
-      }
+  }
+  function closePanel(returnFocus) {
+    menu.open = false;
+    if (returnFocus) trigger.focus({preventScroll:true});
+  }
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.open) closePanel(true);
+  });
+  document.addEventListener('focusin', event => {
+    if (!menu.contains(event.target)) closePanel(false);
+    else menu.classList.remove('away');
+  });
+  menu.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) {
+      if (event.target.closest('.start')) closePanel(true);
+      return;
+    }
+    const {language,mode,step} = button.dataset;
+    const place = position();
+    if (language) {
+      root.lang = language;
+      save('stories-language', language);
+    }
+    if (mode) {
+      root.dataset.mode = mode;
+      save('stories-theme', mode);
+    }
+    if (step !== undefined) {
+      size = step === '0' ? 100 : Math.max(85, Math.min(150, size + Number(step)*5));
+      root.style.setProperty('--scale', size / 100);
+      save('stories-scale', size);
+    }
+    sync();
+    if (language || step !== undefined) restore(place);
+  });
+  document.addEventListener('click', event => {
+    if (menu.contains(event.target)) return;
+    if (menu.open) { closePanel(false); return; }
+    if (id && event.target.closest('article') && !window.getSelection()?.toString()) {
+      menu.classList.toggle('away');
+    }
+  });
+  if (!id) return;
+  const remember = () => save(key, JSON.stringify(position()));
+  if (!location.hash) {
+    try { restore(JSON.parse(localStorage.getItem(key))); } catch {}
+  }
+  let last = scrollY, timer;
+  window.addEventListener('scroll', () => {
+    const y = Math.max(scrollY,0);
+    if (y < 30 || menu.open) menu.classList.remove('away');
+    else if (Math.abs(y-last) > 6) {
+      if (y > last && trigger.matches(':focus:not(:focus-visible)')) trigger.blur();
+      menu.classList.toggle('away', y > last);
+    }
+    if (Math.abs(y-last) > 6 || y < 30) last = y;
+    clearTimeout(timer);
+    timer = setTimeout(remember, 250);
+  }, {passive:true});
+  window.addEventListener('pagehide', remember);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') remember();
+  });
+  for (const link of document.querySelectorAll('a[href="#top"]')) {
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      window.scrollTo(0,0);
+      remember();
     });
   }
-  el("language").addEventListener("change", event => {
-    lang = event.target.value;
-    savePref("stories-language", lang);
-    render();
-    el("language").focus();
-  });
-  el("theme").addEventListener("change", event => {
-    theme = event.target.value;
-    savePref("stories-theme", theme);
-    applyTheme();
-  });
-  window.addEventListener("hashchange", () => {
-    const next = getSelected();
-    if (location.hash === "#top" || location.hash === "#reader") return;
-    if (next && next.id !== selected.id) {
-      selected = next;
-      render();
-      if (location.hash) el("reader").scrollIntoView();
-    }
-  });
-  el("back-top").addEventListener("click", event => {
-    event.preventDefault();
-    window.scrollTo({top:0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
-  });
-  render();
-  if (ordered.some(s => s.id === location.hash.slice(1))) el("reader").scrollIntoView();
 })();

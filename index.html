@@ -2,40 +2,286 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Short stories in English, Hindi and Telugu.">
 <title>Stories</title>
-<link rel="stylesheet" href="./styles.css">
-<script src="./stories.js" defer></script>
-<script src="./app.js" defer></script>
+<script>
+// Apply saved settings before the first paint. HTML defaults to readable English.
+function applyPreferences() {
+  const root = document.documentElement;
+  try {
+    const language = localStorage.getItem('stories-language');
+    const mode = localStorage.getItem('stories-theme');
+    const scale = Number(localStorage.getItem('stories-scale'));
+    if (['en','hi','te'].includes(language)) root.lang = language;
+    if (['system','light','dark'].includes(mode)) root.dataset.mode = mode;
+    if (scale >= 85 && scale <= 150) root.style.setProperty('--scale', scale / 100);
+  } catch {}
+}
+applyPreferences();
+</script>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: #f9f7f1; --ink:#252823; --muted:#62675f; --line:#d8d7cb;
+  --accent:#3a645c; --panel:#fffef9; --wash:#eeeee6; --selected:#dce8dd;
+  --serif: 'Iowan Old Style','Palatino Linotype', Palatino, Georgia, 'Noto Serif', 'Noto Serif Devanagari', 'Noto Serif Telugu', serif;
+  --sans: system-ui, sans-serif; --scale:1;
+  --gutter:clamp(1.25rem, 5.5vw, 3rem);
+}
+:root[data-mode=light] { color-scheme:light }
+:root[data-mode=dark] { color-scheme:dark }
+@media(prefers-color-scheme:dark) {
+  :root:not([data-mode=light]) {
+    --paper:#191d1d; --ink:#e5e3da; --muted:#acb5b1; --line:#373e3c;
+    --accent:#accfc4; --panel:#212726; --wash:#2d3432; --selected:#3c524c;
+  }
+}
+:root[data-mode=dark] {
+  --paper:#191d1d; --ink:#e5e3da; --muted:#acb5b1; --line:#373e3c;
+  --accent:#accfc4; --panel:#212726; --wash:#2d3432; --selected:#3c524c;
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--serif); -webkit-text-size-adjust:100% }
+html:lang(en) .tr:not([lang=en]), html:lang(hi) .tr:not([lang=hi]), html:lang(te) .tr:not([lang=te]) {display:none}
+html:lang(hi), html:lang(te) { --serif:'Noto Serif Devanagari','Noto Serif Telugu','Kohinoor Devanagari','Kohinoor Telugu',serif }
+a, button, summary { color:inherit; -webkit-tap-highlight-color:transparent; cursor:pointer }
+a { text-decoration:none }
+:focus-visible { outline:2px solid var(--accent); outline-offset:4px }
+.sr { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap }
+main { width:calc(100% - 2 * var(--gutter)); margin-inline:auto }
+h1 { margin:0; font-weight:normal; text-wrap:balance; line-height:1.14 }
+html:lang(en) h1 { letter-spacing:-.04em }
+.library { max-width:46rem; padding:clamp(2.6rem, 9vh, 7rem) 0 5rem }
+.library header { display:flex; align-items:center; justify-content:space-between; gap:1em; padding-bottom:clamp(1.4rem,4vw,2.3rem) }
+.library h1 { font-size:clamp(2.6rem, 7vw, 4rem) }
+ol { list-style:none; margin:0; padding:0; border-top:1px solid var(--line) }
+li { border-bottom:1px solid var(--line) }
+li a { display:flex; align-items:center; gap:clamp(1rem,4vw,2.25rem); padding:clamp(1.35rem,4vw,2rem) 0 }
+.cover { width:clamp(4.75rem, 22vw, 7.5rem); height:auto; flex:none; border-radius:2px 5px 5px 2px; box-shadow:0 1px 2px #15171222,0 6px 14px -6px #11171355 }
+.entry { flex:1; min-width:0 }
+.name { display:block; font-size:clamp(1.4rem, 4.7vw, 2.22rem); line-height:1.2; text-wrap:balance; overflow-wrap:break-word }
+html:lang(en) .name { letter-spacing:-.025em }
+.time { display:block; margin-top:.85em; color:var(--muted); font: .86rem/1.4 var(--sans) }
+li svg { flex:none; color:var(--accent); transition:transform .16s }
+@media(hover:hover) {
+  li a:hover .name, footer a:hover { color:var(--accent) }
+  li a:hover svg { transform:translateX(4px) }
+  summary:hover, button:hover { background:var(--wash) }
+}
+.settings { position:relative; z-index:4; font: .95rem/1.45 var(--sans); flex:none }
+body>.settings {
+  position:fixed; right:max(1rem,env(safe-area-inset-right),calc(50% - 26rem));
+  top:calc(1rem + env(safe-area-inset-top)); transition:opacity .17s, transform .17s;
+}
+body>.settings.away:not([open]):not(:focus-within) { opacity:0; transform:translateY(-130%); pointer-events:none }
+summary {
+  width:46px; height:46px; display:grid; place-items:center; border-radius:50%;
+  list-style:none; background:var(--panel); border:1px solid var(--line);
+}
+summary::-webkit-details-marker { display:none }
+details:not([open]) summary svg:last-child, details[open] summary svg:first-of-type { display:none }
+#panel {
+  position:absolute; top:calc(100% + .55rem); right:0; width:min(21rem,calc(100vw - 2 * var(--gutter)));
+  max-height:calc(100vh - 9rem); max-height:calc(100dvh - 9rem - env(safe-area-inset-top)); overflow:auto; overscroll-behavior:contain;
+  padding:1.2rem; background:var(--panel); border:1px solid var(--line); border-radius:1rem;
+  box-shadow:0 10px 50px -12px #0004;
+}
+#panel a, footer a { display:inline-flex; align-items:center; gap:.5rem; min-height:44px; color:var(--accent); font-weight:500 }
+#panel a { width:100% }
+.home { margin:-.4rem 0 1rem; border-bottom:1px solid var(--line); padding-bottom:.55rem }
+.start { border-top:1px solid var(--line); margin:1rem 0 -.55rem; padding-top:.5rem }
+fieldset { padding:0; margin:0; min-width:0; border:none }
+fieldset+fieldset { margin-top:1.1rem }
+legend { font-size:.85rem; padding:0 0 .45rem; color:var(--muted) }
+.choices { display:grid; grid-template-columns:repeat(3,1fr); background:var(--wash); border-radius:.65rem; padding:3px }
+button { border:0; background:transparent; font:inherit; font-size:.875rem; border-radius:.5rem; min-height:44px; padding:.25rem .12rem }
+[aria-pressed=true] { background:var(--selected); font-weight:600 }
+.resize button:not(:nth-child(2)) { font:1.2rem Georgia,serif }
+button:disabled { opacity:.35 }
+.reader { max-width:41rem; padding:calc(clamp(5.4rem,12vh,8.5rem) + env(safe-area-inset-top)) 0 3.5rem }
+.reader h1 { font-size:clamp(2.35rem,6vw,3.7rem); padding-bottom:clamp(1.5rem,4vw,2rem); border-bottom:1px solid var(--line) }
+.prose { margin-top:clamp(1.6rem,4vw,2.3rem); font-size:calc(clamp(1.16rem,1rem + .46vw,1.32rem) * var(--scale)); line-height:1.68; overflow-wrap:break-word; text-rendering:optimizeLegibility; font-kerning:normal }
+p { margin:0 0 .95em; text-wrap:pretty }
+html:not(:lang(en)) :is(h1,.name) { line-height:1.45 }
+html:not(:lang(en)) .prose { line-height:1.9 }
+.ornament { display:block; margin:2.2em auto; color:var(--accent) }
+footer { margin-top:3rem; padding-top:1.1rem; display:flex; justify-content:space-between; gap:1rem; border-top:1px solid var(--line); font:.94rem/1.5 var(--sans) }
+@media(max-width:360px) { .cover {width:4rem} li a {gap:.82rem} #panel {padding:.9rem} button {font-size:.8125rem} }
+@media(prefers-reduced-motion:reduce) { * { transition:none!important } }
+@media print {
+  html:root { --paper:white; --ink:black; --line:#aaa; --accent:#222; color-scheme:light }
+  .settings, footer {display:none} .reader {width:100%; padding:0} .prose {font-size:12pt}
+  p {widows:3; orphans:3}
+}
+</style>
+<noscript><style>.settings { display:none }</style></noscript>
 </head>
-<body id="top">
-<a class="skip" href="#reader" id="skip">Skip to story</a>
-<header class="site-header">
-  <div class="controls">
-    <select id="language" aria-label="Language">
-      <option value="en" lang="en">English</option>
-      <option value="hi" lang="hi">हिन्दी</option>
-      <option value="te" lang="te">తెలుగు</option>
-    </select>
-    <select id="theme" aria-label="Appearance">
-      <option value="system">System</option>
-      <option value="light">Light</option>
-      <option value="dark">Dark</option>
-    </select>
-  </div>
-</header>
-<main>
-  <nav aria-label="Stories" id="story-nav">
-    <ol id="story-list" class="story-list"></ol>
-  </nav>
-  <article id="reader" tabindex="-1" aria-labelledby="story-title">
-    <h1 id="story-title"></h1>
-    <div id="story-body" class="prose"></div>
-  </article>
-  <noscript>Please enable JavaScript to read the stories and change languages.</noscript>
-</main>
-<footer><a href="#top" id="back-top">Back to top</a></footer>
+<body id="top" data-story="">
+<main class="library">
+    <header><h1><span lang="en" class="tr">Stories</span><span lang="hi" class="tr">कहानियाँ</span><span lang="te" class="tr">కథలు</span></h1><details class="settings">
+    <summary aria-controls="panel"><span class="sr"><span lang="en" class="tr">Reading settings</span><span lang="hi" class="tr">पढ़ने के विकल्प</span><span lang="te" class="tr">పఠన ఎంపికలు</span></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.35"/><circle cx="15" cy="17" r="2.35"/></svg><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18L18 6"/></svg></summary>
+    <div id="panel">
+      
+      <fieldset><legend><span lang="en" class="tr">Language</span><span lang="hi" class="tr">भाषा</span><span lang="te" class="tr">భాష</span></legend><div class="choices">
+        <button lang="en" data-language="en">English</button><button lang="hi" data-language="hi">हिन्दी</button><button lang="te" data-language="te">తెలుగు</button>
+      </div></fieldset>
+      <fieldset><legend><span lang="en" class="tr">Theme</span><span lang="hi" class="tr">थीम</span><span lang="te" class="tr">థీమ్</span></legend><div class="choices">
+        <button data-mode="system"><span lang="en" class="tr">System</span><span lang="hi" class="tr">सिस्टम</span><span lang="te" class="tr">సిస్టమ్</span></button><button data-mode="light"><span lang="en" class="tr">Light</span><span lang="hi" class="tr">हल्की</span><span lang="te" class="tr">లైట్</span></button><button data-mode="dark"><span lang="en" class="tr">Dark</span><span lang="hi" class="tr">गहरी</span><span lang="te" class="tr">డార్క్</span></button>
+      </div></fieldset>
+      
+    </div>
+  </details></header>
+    <ol><li><a href="./the-proper-distance/">
+        <img class="cover" alt="" width="120" height="160" src="./the-proper-distance.svg">
+        <span class="entry"><span class="name"><span lang="en" class="tr">The Proper Distance</span><span lang="hi" class="tr">उचित दूरी</span><span lang="te" class="tr">తగిన దూరం</span></span>
+        <span class="time">57 <span lang="en" class="tr">min read</span><span lang="hi" class="tr">मिनट</span><span lang="te" class="tr">నిమిషాలు</span></span></span>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </a></li>
+<li><a href="./the-years-that-counted/">
+        <img class="cover" alt="" width="120" height="160" src="./the-years-that-counted.svg">
+        <span class="entry"><span class="name"><span lang="en" class="tr">The Years That Counted</span><span lang="hi" class="tr">वे वर्ष जो मायने रखते थे</span><span lang="te" class="tr">ప్రాముఖ్యమైన సంవత్సరాలు</span></span>
+        <span class="time">18 <span lang="en" class="tr">min read</span><span lang="hi" class="tr">मिनट</span><span lang="te" class="tr">నిమిషాలు</span></span></span>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </a></li></ol>
+  </main>
+<script>
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const id = document.body.dataset.story;
+  const menu = document.querySelector('.settings');
+  const trigger = menu.querySelector('summary');
+  const key = 'stories-place-' + id;
+  const save = (name,value) => {
+    try { localStorage.setItem(name, value); } catch {}
+  };
+  if (!id && location.hash) {
+    // Older shared links used a fragment instead of a story page.
+    const link = [...document.querySelectorAll('li a')].find(a =>
+      a.getAttribute('href') === './' + location.hash.slice(1) + '/');
+    if (link) { location.replace(link.href); return; }
+  }
+
+  let size = Math.round((Number(root.style.getPropertyValue('--scale')) || 1) * 100);
+  function sync() {
+    document.title = document.querySelector('h1 [lang="' + root.lang + '"]').textContent;
+    for (const b of menu.querySelectorAll('[data-language]'))
+      b.setAttribute('aria-pressed', b.dataset.language === root.lang);
+    for (const b of menu.querySelectorAll('[data-mode]'))
+      b.setAttribute('aria-pressed', b.dataset.mode === (root.dataset.mode || 'system'));
+    if (id) {
+      menu.querySelector('output').textContent = size + '%';
+      menu.querySelector('[data-step="-1"]').disabled = size <= 85;
+      menu.querySelector('[data-step="1"]').disabled = size >= 150;
+    }
+  }
+  sync();
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    const place = position();
+    closePanel(false);
+    applyPreferences();
+    size = Math.round((Number(root.style.getPropertyValue('--scale')) || 1) * 100);
+    sync();
+    restore(place);
+  });
+  function paragraphs() {
+    return document.querySelectorAll('.prose > [lang="' + root.lang + '"] p');
+  }
+  // Corresponding paragraphs have the same index in all three languages.
+  function position() {
+    if (!id || scrollY < 60) return null;
+    const ps = paragraphs();
+    let lo = 0, hi = ps.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (ps[mid].getBoundingClientRect().bottom < 0) lo = mid + 1;
+      else hi = mid;
+    }
+    const rect = ps[lo].getBoundingClientRect();
+    if (lo === 0 && rect.top > 0) return null;
+    return [lo, Math.max(0, -rect.top / rect.height)];
+  }
+  function restore(place) {
+    if (!place) return;
+    const p = paragraphs()[place[0]];
+    if (p) {
+      const box = p.getBoundingClientRect();
+      window.scrollBy(0, box.top + box.height * place[1]);
+    }
+  }
+  function closePanel(returnFocus) {
+    menu.open = false;
+    if (returnFocus) trigger.focus({preventScroll:true});
+  }
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.open) closePanel(true);
+  });
+  document.addEventListener('focusin', event => {
+    if (!menu.contains(event.target)) closePanel(false);
+    else menu.classList.remove('away');
+  });
+  menu.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) {
+      if (event.target.closest('.start')) closePanel(true);
+      return;
+    }
+    const {language,mode,step} = button.dataset;
+    const place = position();
+    if (language) {
+      root.lang = language;
+      save('stories-language', language);
+    }
+    if (mode) {
+      root.dataset.mode = mode;
+      save('stories-theme', mode);
+    }
+    if (step !== undefined) {
+      size = step === '0' ? 100 : Math.max(85, Math.min(150, size + Number(step)*5));
+      root.style.setProperty('--scale', size / 100);
+      save('stories-scale', size);
+    }
+    sync();
+    if (language || step !== undefined) restore(place);
+  });
+  document.addEventListener('click', event => {
+    if (menu.contains(event.target)) return;
+    if (menu.open) { closePanel(false); return; }
+    if (id && event.target.closest('article') && !window.getSelection()?.toString()) {
+      menu.classList.toggle('away');
+    }
+  });
+  if (!id) return;
+  const remember = () => save(key, JSON.stringify(position()));
+  if (!location.hash) {
+    try { restore(JSON.parse(localStorage.getItem(key))); } catch {}
+  }
+  let last = scrollY, timer;
+  window.addEventListener('scroll', () => {
+    const y = Math.max(scrollY,0);
+    if (y < 30 || menu.open) menu.classList.remove('away');
+    else if (Math.abs(y-last) > 6) {
+      if (y > last && trigger.matches(':focus:not(:focus-visible)')) trigger.blur();
+      menu.classList.toggle('away', y > last);
+    }
+    if (Math.abs(y-last) > 6 || y < 30) last = y;
+    clearTimeout(timer);
+    timer = setTimeout(remember, 250);
+  }, {passive:true});
+  window.addEventListener('pagehide', remember);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') remember();
+  });
+  for (const link of document.querySelectorAll('a[href="#top"]')) {
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      window.scrollTo(0,0);
+      remember();
+    });
+  }
+})();
+</script>
 </body>
 </html>
