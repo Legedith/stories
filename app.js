@@ -53,24 +53,45 @@
       list.append(li);
     }
     const actualLang = selected.text[lang] ? lang : "en";
-    el("reader").lang = actualLang;
+    el("reader").lang = lang;
     el("story-date").textContent = dateLabel(selected.published);
-    el("story-title").textContent = selected.titles[actualLang] || selected.titles.en;
+    el("story-title").textContent = selected.titles[lang] || selected.titles.en;
     document.title = el("story-title").textContent + " — " + t.brand;
     const body = el("story-body");
     body.replaceChildren();
+    if (actualLang !== lang) {
+      const notice = document.createElement("p");
+      notice.className = "muted";
+      notice.textContent = ({hi:"इस कहानी का अनुवाद अभी उपलब्ध नहीं है। मूल अंग्रेज़ी पाठ नीचे है।", te:"ఈ కథ అనువాదం ఇంకా అందుబాటులో లేదు. ఆంగ్ల మూలపాఠం కింద ఉంది."})[lang];
+      body.append(notice);
+    }
+    const prose = document.createElement("div");
+    prose.lang = actualLang;
+    body.append(prose);
+    function appendInline(parent, value) {
+      const parts = value.split(/(\*[^*]+\*)/g);
+      for (const part of parts) {
+        if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+          const em = document.createElement("em");
+          em.textContent = part.slice(1,-1);
+          parent.append(em);
+        } else {
+          parent.append(document.createTextNode(part));
+        }
+      }
+    }
     selected.text[actualLang].forEach((scene, i) => {
       if (i) {
         const divider = document.createElement("div");
         divider.className = "scene-break";
         divider.setAttribute("aria-hidden","true");
         divider.textContent = "✦";
-        body.append(divider);
+        prose.append(divider);
       }
       for (const paragraph of scene) {
         const p = document.createElement("p");
-        p.textContent = paragraph;
-        body.append(p);
+        appendInline(p, paragraph);
+        prose.append(p);
       }
     });
   }
