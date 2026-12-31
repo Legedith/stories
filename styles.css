@@ -1,0 +1,68 @@
+:root {
+  color-scheme: light;
+  --bg: #f7f4ec; --fg: #242921; --muted: #586357; --line: #c9c9ba;
+  --accent: #365e4a; --panel: #eeeee2; --focus: #276b50;
+  --serif: Georgia, "Noto Serif Devanagari", "Noto Serif Telugu", "Times New Roman", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #202520; --fg: #e9e7dc; --muted: #b7bdae; --line: #4b554b;
+  --accent: #a9d1b7; --panel: #293229; --focus: #a9d1b7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    color-scheme: dark;
+    --bg: #202520; --fg: #e9e7dc; --muted: #b7bdae; --line: #4b554b;
+    --accent: #a9d1b7; --panel: #293229; --focus: #a9d1b7;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--serif); }
+a { color: var(--accent); text-underline-offset: .2em; }
+a:focus-visible, select:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.skip { position: absolute; left: -10000px; }
+.skip:focus { left: 1rem; top: .5rem; background: var(--bg); z-index: 3; padding: .5rem; }
+.site-header, footer { border-color: var(--line); font-family: var(--sans); }
+.site-header { border-bottom: 1px solid var(--line); }
+.header-inner { max-width: 72rem; margin: auto; padding: 1rem clamp(1.1rem, 4vw, 3rem); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.brand { font-weight: 750; font-size: 1.15rem; color: var(--fg); text-decoration: none; letter-spacing: .035em; }
+.controls { display: flex; gap: 1rem; flex-wrap: wrap; }
+.controls label { display: flex; align-items: center; gap: .5rem; font-size: .86rem; color: var(--muted); }
+select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); padding: .48rem .65rem; border-radius: .4rem; cursor: pointer; }
+main { width: min(100% - 2.5rem, 68ch); margin: auto; }
+.collection { padding: clamp(2.2rem, 6vw, 4.5rem) 0 2rem; border-bottom: 1px solid var(--line); }
+.eyebrow, .muted, .story-meta, footer { font-family: var(--sans); color: var(--muted); }
+.eyebrow { font-size: .77rem; font-weight: 650; letter-spacing: .11em; text-transform: uppercase; margin: 0 0 .55rem; }
+h1, h2 { font-weight: normal; letter-spacing: -.035em; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2.3rem, 6vw, 3.8rem); }
+h2 { font-size: clamp(2.05rem, 5vw, 3.25rem); }
+.muted { font-size: .85rem; margin: .6rem 0 1rem; }
+.story-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .65rem; }
+.story-list a { display: block; color: var(--fg); text-decoration: none; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: .55rem; }
+.story-list a:hover, .story-list a[aria-current="true"] { background: var(--panel); border-color: var(--accent); }
+.story-list .story-name { display: block; font-size: 1.18rem; font-weight: bold; line-height: 1.35; }
+.story-meta { display: block; margin-top: .25rem; font-size: .8rem; }
+#reader { padding: 2.5rem 0 3.5rem; scroll-margin-top: 1rem; }
+#reader:focus { outline: none; }
+.prose { margin-top: 1.8rem; font-size: clamp(1.1rem, 2vw, 1.25rem); line-height: 1.8; overflow-wrap: break-word; }
+.prose p { margin: 0 0 1em; }
+.scene-break { text-align: center; color: var(--accent); margin: 2rem 0; }
+:lang(hi) .prose, :lang(te) .prose { line-height: 1.95; letter-spacing: normal; }
+footer { border-top: 1px solid var(--line); font-size: .85rem; }
+.footer-inner { width: min(100% - 2.5rem, 68ch); margin: auto; padding: 1.4rem 0 2rem; display: flex; justify-content: space-between; gap: 1rem; }
+@media (max-width: 480px) {
+  .header-inner { align-items: flex-start; }
+  .controls { width: 100%; gap: .7rem; }
+  .controls label { flex: 1; display: grid; gap: .25rem; }
+  select { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print {
+  :root { color-scheme: light; --bg: white; --fg: black; --muted: #333; }
+  .site-header, .collection, footer, .skip { display: none; }
+  main { width: 100%; }
+  #reader { padding: 0; }
+  .prose { font-size: 11pt; }
+}
