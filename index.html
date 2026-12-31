@@ -4,49 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="A multilingual collection of short stories.">
+<meta name="description" content="Short stories in English, Hindi and Telugu.">
 <title>Stories</title>
 <link rel="stylesheet" href="./styles.css">
 <script src="./stories.js" defer></script>
 <script src="./app.js" defer></script>
 </head>
-<body>
+<body id="top">
 <a class="skip" href="#reader" id="skip">Skip to story</a>
 <header class="site-header">
-  <div class="header-inner">
-    <a class="brand" href="./" id="brand">Stories</a>
-    <div class="controls">
-      <label><span id="language-label">Language</span>
-        <select id="language">
-          <option value="en" lang="en">English</option>
-          <option value="hi" lang="hi">हिन्दी</option>
-          <option value="te" lang="te">తెలుగు</option>
-        </select>
-      </label>
-      <label><span id="theme-label">Appearance</span>
-        <select id="theme">
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
-    </div>
+  <div class="controls">
+    <select id="language" aria-label="Language">
+      <option value="en" lang="en">English</option>
+      <option value="hi" lang="hi">हिन्दी</option>
+      <option value="te" lang="te">తెలుగు</option>
+    </select>
+    <select id="theme" aria-label="Appearance">
+      <option value="system">System</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
   </div>
 </header>
 <main>
-  <section class="collection" aria-labelledby="collection-title">
-    <p class="eyebrow" id="collection-label">Collection</p>
-    <h1 id="collection-title">Story library</h1>
-    <p class="muted" id="order-label">Newest first</p>
+  <nav aria-label="Stories" id="story-nav">
     <ol id="story-list" class="story-list"></ol>
-  </section>
+  </nav>
   <article id="reader" tabindex="-1" aria-labelledby="story-title">
-    <p class="eyebrow" id="story-date"></p>
-    <h2 id="story-title"></h2>
+    <h1 id="story-title"></h1>
     <div id="story-body" class="prose"></div>
   </article>
   <noscript>Please enable JavaScript to read the stories and change languages.</noscript>
 </main>
-<footer><div class="footer-inner"><span id="footer-brand">Stories</span><a href="#top" id="back-top">Back to top</a></div></footer>
+<footer><a href="#top" id="back-top">Back to top</a></footer>
 </body>
 </html>

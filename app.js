@@ -15,10 +15,6 @@
   const ordered = [...STORIES].sort((a,b) => b.published.localeCompare(a.published) || a.id.localeCompare(b.id));
   const getSelected = () => ordered.find(s => s.id === location.hash.slice(1)) || ordered[0];
   let selected = getSelected();
-  const dateLabel = date => {
-    const value = new Date(date + "T12:00:00Z");
-    return Number.isNaN(value.getTime()) ? date : new Intl.DateTimeFormat(labels[lang].locale, {year:"numeric", month:"long", day:"numeric", timeZone:"UTC"}).format(value);
-  };
   function applyTheme() {
     document.documentElement.dataset.theme = theme;
     el("theme").value = theme;
@@ -28,8 +24,11 @@
     const t = labels[lang];
     document.documentElement.lang = lang;
     el("language").value = lang;
-    const names = {brand:"brand", "footer-brand":"brand", "collection-label":"collection", "collection-title":"heading", "order-label":"order", "language-label":"language", "theme-label":"appearance", skip:"skip", "back-top":"top"};
-    Object.entries(names).forEach(([id, key]) => { el(id).textContent = t[key]; });
+    el("skip").textContent = t.skip;
+    el("back-top").textContent = t.top;
+    el("story-nav").setAttribute("aria-label", t.brand);
+    el("language").setAttribute("aria-label", t.language);
+    el("theme").setAttribute("aria-label", t.appearance);
     for (const option of el("theme").options) option.textContent = t[option.value];
     applyTheme();
     const list = el("story-list");
@@ -42,10 +41,7 @@
       const title = document.createElement("span");
       title.className = "story-name";
       title.textContent = story.titles[lang] || story.titles.en;
-      const meta = document.createElement("span");
-      meta.className = "story-meta";
-      meta.textContent = dateLabel(story.published);
-      a.append(title, meta);
+      a.append(title);
       a.addEventListener("click", () => {
         if (selected.id === story.id) el("reader").scrollIntoView();
       });
@@ -54,9 +50,8 @@
     }
     const actualLang = selected.text[lang] ? lang : "en";
     el("reader").lang = lang;
-    el("story-date").textContent = dateLabel(selected.published);
     el("story-title").textContent = selected.titles[lang] || selected.titles.en;
-    document.title = el("story-title").textContent + " — " + t.brand;
+    document.title = el("story-title").textContent;
     const body = el("story-body");
     body.replaceChildren();
     if (actualLang !== lang) {
